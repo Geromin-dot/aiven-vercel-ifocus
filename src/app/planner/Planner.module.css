@@ -93,7 +93,7 @@
 .chartHeading strong { display:grid; width:23px; height:23px; place-items:center; border-radius:50%; font-size:.72rem; }
 .chartHeadingSelected { background:rgba(226,240,226,.84); box-shadow:inset 0 -2px #6b9a70; }
 .chartHeadingToday strong { color:#fff; background:#4f7954; }
-.chartTimeAxis { position:relative; height:calc(var(--chart-height) + 50px); background:rgba(247,250,247,.82); }
+.chartTimeAxis { position:relative; height:calc(var(--chart-height) + var(--all-day-height) + 14px); background:rgba(247,250,247,.82); }
 .chartTimeAxis span { position:absolute; right:4px; transform:translateY(-50%); color:#657568; font-size:.62rem; font-weight:650; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .chartTimeAxis span:last-child { transform:translateY(-100%); }
 .chartDayCell { position:relative; min-width:0; overflow:hidden; border-left:1px solid rgba(116,140,120,.14); border-bottom:1px solid rgba(116,140,120,.12); background:rgba(255,255,255,.4); }
@@ -101,6 +101,26 @@
 .dropTarget { outline:2px dashed rgba(65,117,73,.55); outline-offset:-3px; background:rgba(222,240,225,.62)!important; }
 .chartDeadline { position:absolute; z-index:2; left:3px; right:3px; overflow:hidden; height:18px; padding:.15rem .28rem; border:1px solid #efdfc1; border-radius:5px; color:#806432; background:#fbf3e3; font-size:.57rem; font-weight:650; text-overflow:ellipsis; white-space:nowrap; }
 .chartTaskDeadline { border-color:#e9c9c2; color:#854f48; background:#f7e8e4; }
+.allDayStack { position:absolute; inset:0 0 auto; height:var(--all-day-height); display:flex; flex-direction:column; gap:6px; padding:8px 6px 12px; border-bottom:1px solid #d5e1d8; background:rgba(249,251,249,.7); box-sizing:border-box; }
+.allDayStack .chartDeadline { position:relative; top:auto; left:auto; right:auto; flex:none; width:100%; min-height:42px; height:42px; padding:5px 7px; border-radius:7px; white-space:normal; text-align:left; cursor:grab; font:inherit; }
+.allDayStack .chartDeadline small { display:block; font-size:.5rem; line-height:1.2; letter-spacing:.06em; margin-bottom:3px; opacity:.75; }
+.allDayStack .chartDeadline span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:.66rem; line-height:1.3; }
+.allDayStack .chartDeadline:hover { filter:brightness(.98); border-color:currentColor; }
+.viewAllEvents { flex:none; padding:5px; border:0; border-radius:6px; background:rgba(229,239,232,.7); color:#51705b; text-align:left; font:inherit; font-size:.62rem; cursor:pointer; }
+.noAllDayEvents { color:#a0aaa2; font-size:.61rem; padding:8px 2px; }
+.allDayLabel { position:absolute; inset:0 0 auto; height:var(--all-day-height); display:grid; place-content:center; text-align:center; color:#87958a; font-size:.5rem; line-height:1.8; border-bottom:1px solid #d5e1d8; }
+.dayEventsDialog { position:fixed; inset:0; margin:auto; width:min(680px,calc(100vw - 32px)); max-height:calc(100dvh - 40px); border:1px solid #d7e3da; border-radius:20px; padding:0; background:#fbfdfb; color:#2e4034; box-shadow:0 24px 80px #193d2940; }
+.dayEventsDialog::backdrop { background:#1b33274d; backdrop-filter:blur(4px); }
+.dayEventsContent { padding:1.5rem; }
+.dayEventsContent header { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:1rem; }
+.dayEventsContent h2 { font-size:1.2rem; margin:.4rem 0; }
+.dayEventsContent header button { border:1px solid #d7e3da; border-radius:8px; background:white; color:#6e8274; font-size:1.25rem; padding:0 .55rem; cursor:pointer; }
+.fullEventList { display:grid; gap:.6rem; margin:1rem 0; }
+.fullEventList article { padding:1rem; border:1px solid #e8d8b5; border-radius:11px; background:#fff7e5; }
+.fullEventList article.fullTaskDeadline { border-color:#e8cbc6; background:#fbefec; }
+.fullEventList article > span { font-size:.61rem; text-transform:uppercase; letter-spacing:.08em; color:#8b784d; }
+.fullEventList h3 { font-size:.9rem; margin:.35rem 0; overflow-wrap:anywhere; }
+.fullEventList p { font-size:.8rem; line-height:1.65; color:#758077; white-space:pre-wrap; }
 .chartDeadline[draggable="true"],.eventPill[draggable="true"],.taskRow[draggable="true"] { cursor:grab; }
 .chartDeadline:active,.eventPill:active,.taskRow:active { cursor:grabbing; }
 .chartGridLine { position:absolute; z-index:0; left:0; right:0; height:1px; background:rgba(96,122,99,.08); pointer-events:none; }
@@ -113,7 +133,7 @@
 .chartBlock small { color:#587660; font-size:.65rem; font-weight:730; line-height:1.15; font-variant-numeric:tabular-nums; }
 .chartBlock strong { display:-webkit-box; overflow:hidden; font-size:.72rem; font-weight:680; line-height:1.3; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 .chartBlock span { overflow:hidden; color:#718073; font-size:.61rem; text-overflow:ellipsis; white-space:nowrap; }
-.chartNoEvents { position:absolute; top:48px; left:4px; right:4px; color:#89958b; font-size:.66rem; text-align:center; }
+.chartNoEvents { position:absolute; top:calc(var(--all-day-height) + 18px); left:4px; right:4px; color:#89958b; font-size:.66rem; text-align:center; }
 .blockDetails { margin-top:.85rem; padding:1rem 1.1rem; border:1px solid rgba(133,174,138,.36); border-radius:14px; background:linear-gradient(130deg,rgba(250,253,250,.9),rgba(237,246,238,.82)); box-shadow:0 8px 20px rgba(45,80,51,.06); scroll-margin:1rem; }
 .blockDetailsHeader { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; }
 .blockDetailsHeader h3 { margin:0; color:#2e4432; font-size:1.05rem; line-height:1.35; }

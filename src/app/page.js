@@ -202,7 +202,8 @@ export default function LandingPage() {
       width: '100%',
       backgroundColor: '#ffffff',
       color: '#1e293b',
-      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      fontFamily: "var(--font-interface), 'Segoe UI', sans-serif",
+      fontWeight: 400,
       overflowX: 'hidden'
     }}>
 

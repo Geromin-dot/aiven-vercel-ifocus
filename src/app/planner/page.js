@@ -65,6 +65,8 @@ export default function PlannerPage() {
   const [dropTargetDate, setDropTargetDate] = useState('');
   const [eventTitle, setEventTitle] = useState('');
   const [eventDescription, setEventDescription] = useState('');
+  const [eventListDate, setEventListDate] = useState('');
+  const eventListRef = useRef(null);
   const [eventPriority, setEventPriority] = useState('medium');
   const [savingEvent, setSavingEvent] = useState(false);
   const [studySettings, setStudySettings] = useState(DEFAULT_STUDY_SETTINGS);
@@ -101,6 +103,7 @@ export default function PlannerPage() {
     return () => { active = false; };
   }, []);
   useEffect(() => {
+    const frame = requestAnimationFrame(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STUDY_SETTINGS_KEY) || 'null');
       if (saved && Array.isArray(saved.days) && saved.days.length) setStudySettings({
@@ -112,13 +115,15 @@ export default function PlannerPage() {
       });
     } catch {}
     setSettingsLoaded(true);
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
   useEffect(() => {
     if (settingsLoaded) localStorage.setItem(STUDY_SETTINGS_KEY, JSON.stringify(studySettings));
   }, [studySettings, settingsLoaded]);
   const todayKey = localDateKey(new Date());
-  const todayDate = calendarDate(todayKey);
-  const displayedMonth = useMemo(() => new Date(Date.UTC(todayDate.getUTCFullYear(), todayDate.getUTCMonth() + monthOffset, 1, 12)), [monthOffset, todayKey]);
+  const todayDate = useMemo(() => calendarDate(todayKey), [todayKey]);
+  const displayedMonth = useMemo(() => new Date(Date.UTC(todayDate.getUTCFullYear(), todayDate.getUTCMonth() + monthOffset, 1, 12)), [monthOffset, todayDate]);
   const monthDays = useMemo(() => {
     const first = new Date(Date.UTC(displayedMonth.getUTCFullYear(), displayedMonth.getUTCMonth(), 1, 12));
     const gridStart = addDays(first, -first.getDay());
@@ -169,7 +174,8 @@ export default function PlannerPage() {
   }, [selectedStudyBlockKey, selectedStudyBlock]);
 
   useEffect(() => {
-    setTimeDraft(selectedStudyBlock?.startTime || '');
+    const frame = requestAnimationFrame(() => setTimeDraft(selectedStudyBlock?.startTime || ''));
+    return () => cancelAnimationFrame(frame);
   }, [selectedStudyBlockKey, selectedStudyBlock?.startTime]);
 
   async function createPlan(event) {
@@ -410,6 +416,10 @@ export default function PlannerPage() {
     ...events.map(event => ({ ...event, text: event.title, dateKey: new Date(event.date).toISOString().slice(0, 10), source: 'event', key: `event-${event.id}` })),
   ];
   const selectedTasks = calendarEvents.filter(task => task.dateKey === selectedDate);
+  const weeklyEventCount = Math.max(0, ...studyWeekDays.map(date => calendarEvents.filter(item => item.dateKey === localDateKey(date) && item.source !== 'plan').length));
+  const allDayHeight = Math.max(112, Math.min(3, weeklyEventCount) * 48 + 20 + (weeklyEventCount > 3 ? 32 : 0));
+  const popupEvents = calendarEvents.filter(item => item.dateKey === eventListDate && item.source !== 'plan');
+  const openDayEvents = dateKey => { setEventListDate(dateKey); eventListRef.current?.showModal(); };
 
   return <section className={styles.page}>
     <header className={styles.heading}>
@@ -502,7 +512,7 @@ export default function PlannerPage() {
               </button>;
             })}
           </div> : <div key={calendarMotionKey} className={`${styles.chartScroller} ${styles.calendarGridTransition}`}>
-            <div className={styles.weekChart} style={{ '--chart-height': `${chartHeight}px` }}>
+            <div className={styles.weekChart} style={{ '--chart-height': `${chartHeight}px`, '--all-day-height': `${allDayHeight}px` }}>
               <span className={styles.chartCorner}>TIME</span>
               {studyWeekDays.map(date => {
                 const dateKey = localDateKey(date);
@@ -511,7 +521,8 @@ export default function PlannerPage() {
                 </button>;
               })}
               <div className={styles.chartTimeAxis}>
-                {timeTicks.map(tick => <span key={tick} style={{ top: `${36 + (tick - chartStart) / chartDuration * chartHeight}px` }}>{clockLabel(tick)}</span>)}
+                <b className={styles.allDayLabel}>EVENTS<br />&amp; DUE</b>
+                {timeTicks.map(tick => <span key={tick} style={{ top: `${allDayHeight + (tick - chartStart) / chartDuration * chartHeight}px` }}>{clockLabel(tick)}</span>)}
               </div>
               {studyWeekDays.map(date => {
                 const dateKey = localDateKey(date);
@@ -526,18 +537,22 @@ export default function PlannerPage() {
                     const block = scheduledTasks.find(task => task.key === item.id);
                     if (block) {
                       const bounds = event.currentTarget.getBoundingClientRect();
-                      const elapsedRatio = Math.max(0, Math.min(1, (event.clientY - bounds.top - 36) / chartHeight));
+                      const elapsedRatio = Math.max(0, Math.min(1, (event.clientY - bounds.top - allDayHeight) / chartHeight));
                       const proposed = chartStart + elapsedRatio * chartDuration;
                       const latestStart = Math.max(chartStart, chartEnd - block.minutes);
                       nextTime = clockValue(Math.max(chartStart, Math.min(latestStart, Math.round(proposed / 5) * 5)));
                     }
                   }
                   handleCalendarDrop(event, dateKey, nextTime);
-                }} className={`${styles.chartDayCell} ${dateKey === selectedDate ? styles.chartDaySelected : ''} ${dropTargetDate === dateKey ? styles.dropTarget : ''}`} key={`col-${dateKey}`} style={{ height: `${chartHeight + 50}px` }}>
-                  {deadlines.slice(0, 2).map((task, index) => <span draggable onDragStart={event => dragStart(event, task.source === 'event' ? 'event' : 'task', task.id, task.source === 'event' ? task.title : task.text)} onDragEnd={dragEnd} className={`${styles.chartDeadline} ${task.source === 'task' ? styles.chartTaskDeadline : ''}`} key={task.key} style={{ top: `${4 + index * 22}px` }} title="Drag to move to another date or drag to the delete area">{task.source === 'event' ? `Event: ${task.title}` : `Due: ${task.text}`}</span>)}
-                  {chartGridTicks.map(tick => <span className={`${styles.chartGridLine} ${(tick - chartStart) % 60 === 0 ? styles.chartGridHour : ''}`} key={tick} style={{ top: `${36 + (tick - chartStart) / chartDuration * chartHeight}px` }} />)}
+                }} className={`${styles.chartDayCell} ${dateKey === selectedDate ? styles.chartDaySelected : ''} ${dropTargetDate === dateKey ? styles.dropTarget : ''}`} key={`col-${dateKey}`} style={{ height: `${chartHeight + allDayHeight + 14}px` }}>
+                  <div className={styles.allDayStack}>
+                    {deadlines.slice(0, 3).map(task => <button type="button" draggable onClick={() => openDayEvents(dateKey)} onDragStart={event => dragStart(event, task.source === 'event' ? 'event' : 'task', task.id, task.source === 'event' ? task.title : task.text)} onDragEnd={dragEnd} className={`${styles.chartDeadline} ${task.source === 'task' ? styles.chartTaskDeadline : ''}`} key={task.key} title={`${task.source === 'event' ? 'Event' : 'Due'}: ${task.title || task.text}`}><small>{task.source === 'event' ? 'EVENT' : 'DEADLINE'}</small><span>{task.title || task.text}</span></button>)}
+                    {deadlines.length > 3 && <button type="button" className={styles.viewAllEvents} onClick={() => openDayEvents(dateKey)}>+{deadlines.length - 3} more · View all</button>}
+                    {!deadlines.length && <span className={styles.noAllDayEvents}>No events</span>}
+                  </div>
+                  {chartGridTicks.map(tick => <span className={`${styles.chartGridLine} ${(tick - chartStart) % 60 === 0 ? styles.chartGridHour : ''}`} key={tick} style={{ top: `${allDayHeight + (tick - chartStart) / chartDuration * chartHeight}px` }} />)}
                   {blocks.map(task => {
-                    const top = 36 + (minutesOfDay(task.startTime) - chartStart) / chartDuration * chartHeight;
+                    const top = allDayHeight + (minutesOfDay(task.startTime) - chartStart) / chartDuration * chartHeight;
                     const height = Math.max(1, task.minutes / chartDuration * chartHeight);
                     const formattedStart = clockLabel(minutesOfDay(task.startTime));
                     return <button type="button" draggable onDragStart={event => dragStart(event, 'plan', task.key, task.title)} onDragEnd={dragEnd} className={`${styles.chartBlock} ${selectedStudyBlockKey === task.key ? styles.chartBlockSelected : ''}`} key={task.key} style={{ top: `${top}px`, height: `${height}px` }} title={`${formattedStart} PHT · ${task.title} · Drag to move or delete`} onClick={() => { setSelectedDate(dateKey); setSelectedStudyBlockKey(task.key); }} aria-label={`View details for ${task.title}, ${formattedStart} Philippine time, ${task.minutes} minutes. Drag to move or delete.`}>
@@ -612,6 +627,13 @@ export default function PlannerPage() {
       <span className={styles.deleteIcon} aria-hidden="true">×</span>
       <span><strong>{draggingItem.type === 'task' ? 'Remove task deadline' : draggingItem.type === 'event' ? 'Delete event' : 'Delete study session'}</strong><small>Drop “{draggingItem.label || 'calendar item'}” here</small></span>
     </div>}
+    <dialog ref={eventListRef} className={styles.dayEventsDialog} aria-labelledby="calendar-events-title">
+      <div className={styles.dayEventsContent}>
+        <header><div><span className={styles.sectionKicker}>EVENTS &amp; DEADLINES</span><h2 id="calendar-events-title">{eventListDate ? new Date(`${eventListDate}T12:00:00+08:00`).toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', timeZone: PLANNER_TIME_ZONE }) : 'Day details'}</h2></div><button type="button" aria-label="Close calendar events" onClick={() => eventListRef.current?.close()}>×</button></header>
+        <div className={styles.fullEventList}>{popupEvents.map(item => <article key={item.key} className={item.source === 'event' ? styles.fullCalendarEvent : styles.fullTaskDeadline}><span>{item.source === 'event' ? 'Event' : 'Task deadline'}</span><h3>{item.title || item.text}</h3>{item.details && <p>{item.details}</p>}</article>)}</div>
+        <button type="button" className={styles.primary} onClick={() => { setSelectedDate(eventListDate); eventListRef.current?.close(); }}>Open this day</button>
+      </div>
+    </dialog>
     {completionModalOpen && <div className={styles.completionOverlay} role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setCompletionModalOpen(false); }}>
       <section className={styles.completionModal} role="dialog" aria-modal="true" aria-labelledby="plan-complete-title">
         <span className={styles.completionMark} aria-hidden="true">✓</span>

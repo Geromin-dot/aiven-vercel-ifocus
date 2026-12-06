@@ -5296,6 +5296,14 @@ html[data-ifocus-auth-pending="true"] [data-ifocus-private="true"] {
 .dashboard-manage-tasks { display:inline-flex; align-items:center; gap:.35rem; padding:.25rem .5rem; border:1px solid #dce7df; border-radius:7px; background:#ffffff69; color:#4c7556; font-size:.69rem; text-decoration:none; white-space:nowrap; }
 .dashboard-manage-tasks:hover { background:#ffffffb3; border-color:#a8c4af; }
 
+/* Public and admin screens use regular copy with distinct heading weights. */
+.landing-page-root,.admin-portal-root { font-family:var(--font-interface),"Segoe UI",sans-serif; font-weight:400; }
+.landing-page-root :is(p,li,small,input,textarea,label),.admin-portal-root :is(p,li,small,input,textarea,label,td) { font-weight:400 !important; }
+.landing-page-root :is(a,button),.admin-portal-root :is(a,button,th) { font-weight:500 !important; }
+.landing-page-root :is(h1,h2,h3,h4),.admin-portal-root :is(h1,h2,h3,h4) { font-weight:600 !important; }
+.landing-page-root :is(h1,h2,h3,h4) :is(span,strong,b) { font-weight:inherit !important; }
+.landing-page-root :is(strong,b) { font-weight:600 !important; }
+
 /* Keep elapsed progress on the outer ring, outside the frosted timer face. */
 .command-center-layout .timer-circle,
 .command-center-layout .timer-circle.break-mode { background:rgba(248,252,248,.72); box-shadow:0 12px 32px #345b3d14; }
