@@ -1,1 +1,4 @@
-export { POST, maxDuration } from '../scan-pdf/route';
+export { POST } from '../scan-pdf/route';
+
+export const maxDuration = 60;
+export const runtime = 'nodejs';
