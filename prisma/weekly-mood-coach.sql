@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS "MoodCheckIn" (
+  "id" TEXT PRIMARY KEY, "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "mood" TEXT NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS "MoodCheckIn_userId_createdAt_idx" ON "MoodCheckIn"("userId", "createdAt");
+CREATE TABLE IF NOT EXISTS "WeeklyMoodReview" (
+  "id" TEXT PRIMARY KEY, "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "weekStart" TEXT NOT NULL, "review" TEXT NOT NULL, "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "WeeklyMoodReview_userId_weekStart_key" ON "WeeklyMoodReview"("userId", "weekStart");

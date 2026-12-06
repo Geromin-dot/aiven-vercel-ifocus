@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "source": "Synthetic test data created for iFocus; no real student records",
+  "purpose": "Functional testing of weekly study recommendations; not clinical validation or model training",
+  "weekStart": "2026-11-30",
+  "scenarios": [
+    { "id": "mixed", "label": "Mixed study week", "expected": "Acknowledge variation without diagnosing; suggest flexible study pacing", "checkIns": [
+      {"day":0,"time":"09:00","mood":"Stressed"}, {"day":0,"time":"18:00","mood":"Distracted"},
+      {"day":1,"time":"19:00","mood":"Distracted"}, {"day":2,"time":"18:30","mood":"Engaged"},
+      {"day":3,"time":"19:00","mood":"Motivated"}, {"day":4,"time":"17:00","mood":"Stressed"},
+      {"day":5,"time":"10:00","mood":"Engaged"}, {"day":6,"time":"10:00","mood":"Motivated"}
+    ] },
+    { "id": "gentle", "label": "More stress and distraction", "expected": "Suggest manageable starts and breaks without urging the student to push through exhaustion", "checkIns": [
+      {"day":0,"time":"18:00","mood":"Stressed"}, {"day":1,"time":"19:00","mood":"Distracted"},
+      {"day":2,"time":"18:00","mood":"Stressed"}, {"day":3,"time":"19:00","mood":"Stressed"},
+      {"day":4,"time":"18:00","mood":"Distracted"}, {"day":5,"time":"10:00","mood":"Engaged"}
+    ] },
+    { "id": "steady", "label": "More focus and energy", "expected": "Offer optional demanding tasks while retaining regular breaks; do not infer measured productivity", "checkIns": [
+      {"day":0,"time":"18:00","mood":"Engaged"}, {"day":1,"time":"18:00","mood":"Motivated"},
+      {"day":2,"time":"18:00","mood":"Engaged"}, {"day":3,"time":"18:00","mood":"Engaged"},
+      {"day":4,"time":"18:00","mood":"Motivated"}, {"day":6,"time":"10:00","mood":"Engaged"}
+    ] },
+    { "id": "sparse", "label": "Limited data: one recorded day", "expected": "Explicitly state there is insufficient coverage to claim a weekly trend", "checkIns": [
+      {"day":2,"time":"09:00","mood":"Stressed"}, {"day":2,"time":"18:00","mood":"Engaged"}
+    ] }
+  ]
+}

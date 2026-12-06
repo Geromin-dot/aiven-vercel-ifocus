@@ -146,15 +146,15 @@ dialog.student-device-dialog { width: min(480px, calc(100% - 32px)); border-radi
   .avatar-modal-actions > button { flex: 1; }
 }
 :root {
-    --bg-color: #f7f6f3;
+    --bg-color: #f5f6f3;
     --bg-surface: #ffffff;
-    --text-primary: #37352f;
-    --text-secondary: #787774;
-    --primary-accent: #5f8f5e;
-    --primary-hover: #4e7a4d;
-    --secondary-accent: #d3c4a1;
-    --glass-bg: rgba(255, 255, 255, 0.85);
-    --glass-border: rgba(0, 0, 0, 0.08);
+    --text-primary: #29322c;
+    --text-secondary: #737c75;
+    --primary-accent: #56785b;
+    --primary-hover: #45674b;
+    --secondary-accent: #cbd4c9;
+    --glass-bg: rgba(255, 255, 255, 0.96);
+    --glass-border: rgba(34, 51, 38, 0.09);
     --card-front: #ffffff;
     --card-back: #eef1e6;
     --success: #0f7b6c;
@@ -162,8 +162,8 @@ dialog.student-device-dialog { width: min(480px, calc(100% - 32px)); border-radi
     --error: #e03e3e;
     --radius-sm: 8px;
     --radius-md: 12px;
-    --radius-lg: 20px;
-    --radius-xl: 24px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
 }
 
 html {
@@ -175,7 +175,6 @@ html {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
 }
 
@@ -186,8 +185,10 @@ input, button, textarea, select {
 }
 
 body {
-    background-color: #ecf1ec;
+    background-color: #f2f4f1;
     color: var(--text-primary);
+    font-family: var(--font-interface), "Segoe UI", sans-serif;
+    font-weight: 400;
     min-height: 100vh;
     display: flex;
     justify-content: center;
@@ -200,7 +201,7 @@ body {
 /* ===== Typography Base ===== */
 h1, h2, h3, h4, h5, h6 {
     color: var(--text-primary);
-    font-weight: 700;
+    font-weight: 650;
     line-height: 1.2;
     letter-spacing: -0.03em;
     margin-bottom: 0.5rem;
@@ -372,6 +373,13 @@ header.modern-sidebar,
     letter-spacing: 0.09em;
     text-transform: uppercase;
     margin: 0.35rem 0 0.5rem 0.55rem;
+}
+
+.nav-subsection-title {
+    margin: 0.4rem 0 0.05rem 0.55rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid rgba(34, 51, 38, 0.07);
+    font-size: 0.6rem;
 }
 
 .nav-links {
@@ -658,6 +666,16 @@ main {
         0 20px 48px -10px rgba(0, 0, 0, 0.06),
         0 0 0 1px rgba(255, 255, 255, 0.8) inset;
 }
+
+/* Dedicated task workspace and single entry point for creating tasks. */
+.dashboard-task-workspace-link { display:flex;align-items:center;gap:.75rem;margin:.5rem 0 .75rem;padding:.72rem .85rem;border:1px solid rgba(255,255,255,.76);border-radius:14px;background:rgba(255,255,255,.32);color:var(--text-primary);text-decoration:none;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:background .18s ease,border-color .18s ease,transform .18s ease; }
+.dashboard-task-workspace-link:hover { background:rgba(255,255,255,.58);border-color:rgba(76,125,83,.28);transform:translateY(-1px); }
+.dashboard-task-workspace-icon { display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:rgba(76,132,84,.12);color:#3e7548; }
+.dashboard-task-workspace-link>span:nth-child(2) { display:grid;gap:.16rem;min-width:0; }
+.dashboard-task-workspace-link strong { font-size:.78rem; }
+.dashboard-task-workspace-link small { color:var(--text-secondary);font-size:.69rem; }
+.dashboard-task-workspace-arrow { margin-left:auto;color:#56825b;font-size:1.1rem; }
+.task-quick-add { display:none !important; }
 
 /* ===== iOS / iPhone Style Popup Toast Notification ===== */
 .ios-notification-toast {
@@ -1842,7 +1860,7 @@ textarea:focus {
   font-variant-numeric: tabular-nums;
   letter-spacing: -1.5px;
   line-height: 1;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+  font-family: var(--font-interface), "Segoe UI", sans-serif;
 }
 
 .timer-label {
@@ -2352,6 +2370,89 @@ textarea:focus {
   100% {
     transform: translate3d(0, 0, 0) scale(1);
     opacity: 1;
+  }
+}
+
+/* Shared navigation surfaces: quiet glass backgrounds that match the dashboard. */
+header.modern-sidebar,
+.modern-sidebar {
+  background:
+    radial-gradient(ellipse at 8% 0%, #dceee466 0, transparent 42%),
+    linear-gradient(165deg, #f9fbf9 0%, #f2f6f3 58%, #f5f4f8 100%) !important;
+  border-right: 1px solid #ffffffc9 !important;
+  box-shadow: 5px 0 28px #263c3009 !important;
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+
+.modern-sidebar .sidebar-header-box {
+  border-bottom-color: #dce6dd;
+}
+
+.modern-sidebar .nav-subsection-title {
+  border-top-color: #dce6dd;
+}
+
+.modern-sidebar .nav-links a {
+  border: 1px solid transparent;
+  background: transparent;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.modern-sidebar .nav-links a:hover {
+  border-color: #ffffffc9;
+  background: #ffffff94;
+  color: #203a29;
+  transform: translateX(2px);
+}
+
+.modern-sidebar .nav-links a.active {
+  border-color: #dce9dc;
+  background: linear-gradient(110deg, #e5f0e5e8, #e9f1f5d9) !important;
+  color: #285436;
+  box-shadow: 0 3px 10px #24412f0a, 0 1px 0 #fff9 inset;
+}
+
+.modern-sidebar .nav-links a:focus-visible,
+.mobile-bottom-nav a:focus-visible,
+.mobile-bottom-nav button:focus-visible {
+  outline: 2px solid #5c9269;
+  outline-offset: 2px;
+}
+
+.mobile-top-header {
+  background: linear-gradient(105deg, #f9fbf9f2, #edf5f0ed 56%, #f1f4faef) !important;
+  border-bottom-color: #ffffffc9 !important;
+  box-shadow: 0 5px 20px #263c3008 !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+}
+
+.mobile-bottom-nav {
+  background: linear-gradient(105deg, #f9fbf9f2, #edf5f0ed 56%, #f1f4faef) !important;
+  border-top-color: #ffffffd6 !important;
+  box-shadow: 0 -8px 28px #263c3012 !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+}
+
+.mobile-bottom-nav .mobile-tab-item {
+  border-radius: 12px;
+  transition: color 180ms ease, background 180ms ease, transform 180ms ease !important;
+}
+
+.mobile-bottom-nav .mobile-tab-item:hover {
+  background: #ffffff70;
+}
+
+.mobile-bottom-nav .mobile-tab-item.active {
+  background: linear-gradient(135deg, #e5f0e5dd, #eaf1f6d9) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modern-sidebar .nav-links a,
+  .mobile-bottom-nav .mobile-tab-item {
+    transition: none !important;
   }
 }
 
@@ -3070,7 +3171,7 @@ textarea:focus {
   font-variant-numeric: tabular-nums;
   letter-spacing: -1.5px;
   line-height: 1;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+  font-family: var(--font-interface), "Segoe UI", sans-serif;
 }
 
 .timer-label {
@@ -3674,7 +3775,7 @@ textarea:focus {
   /* 1. Body & Overall Background */
   body {
     padding-bottom: env(safe-area-inset-bottom);
-    background-color: #f2f5f2 !important;
+    background-color: #f3f5f2 !important;
     overflow-x: hidden;
   }
 
@@ -4558,4 +4659,658 @@ html[data-ifocus-auth-pending="true"] [data-ifocus-private="true"] {
     position: absolute;
     inset-inline-start: 100%;
     bottom: 100%;
+}
+
+/* Dashboard: dedicated task list, centered focus timer, mood check on the right. */
+.command-center-layout {
+  position: relative;
+  isolation: isolate;
+  display: grid !important;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-areas:
+    "progress progress progress"
+    "tasks timer side";
+  grid-template-rows: auto minmax(620px, auto);
+  align-items: stretch;
+  gap: 1.25rem;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  height: auto !important;
+  min-height: calc(100dvh - 5rem);
+  max-height: none !important;
+}
+
+.command-center-layout::before {
+  content: none;
+}
+
+.command-center-layout > * {
+  position: relative;
+  z-index: 1;
+}
+
+.command-center-layout .glass-panel {
+  border: 1px solid #ffffffb8 !important;
+  background: #ffffff62 !important;
+  box-shadow: 0 16px 44px #263c3010, 0 2px 8px #263c3008, 0 1px 0 #fff9 inset !important;
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+
+.command-center-layout .todo-item {
+  border-color: #ffffffb3;
+  background: #ffffff62;
+  box-shadow: 0 5px 18px #263c300a, 0 1px 0 #fff9 inset;
+  backdrop-filter: blur(12px);
+}
+
+.command-center-layout .dashboard-shortcut {
+  border-color: #ffffffb3;
+  background: #ffffff5e;
+  backdrop-filter: blur(12px);
+}
+
+.command-center-layout .dashboard-shortcut:hover {
+  border-color: #fff;
+  background: #ffffffa8;
+}
+
+.command-center-layout .timer-circle::after {
+  background: #ffffff7d;
+  backdrop-filter: blur(12px);
+}
+
+@keyframes dashboardGradientDrift {
+  0% { background-position: 0% 0%; transform: translate3d(-1.4%, -0.5%, 0) scale(.985); }
+  50% { background-position: 55% 100%; }
+  100% { background-position: 100% 0%; transform: translate3d(1.4%, 0.5%, 0) scale(1.025); }
+}
+
+.dashboard-daily-progress-card {
+  grid-area: progress;
+  min-width: 0;
+  align-items: center;
+  height: auto !important;
+}
+
+.dashboard-tasks-column {
+  grid-area: tasks;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 620px !important;
+  height: auto !important;
+  flex: none !important;
+  order: 0 !important;
+  overflow: visible !important;
+}
+
+.dashboard-tasks-column .todo-list {
+  flex: 1 1 auto !important;
+  min-height: 280px;
+  max-height: none !important;
+  overflow-y: auto;
+}
+
+.dashboard-timer-column {
+  grid-area: timer;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 620px !important;
+  height: auto !important;
+  flex: none !important;
+  order: 0 !important;
+  justify-content: space-evenly;
+  padding: 1.4rem 1.25rem;
+  overflow: visible !important;
+}
+
+.dashboard-timer-column .timer-circle {
+  width: min(300px, 84%) !important;
+  max-width: 300px !important;
+  max-height: none !important;
+  min-height: 300px;
+  margin: 0.55rem auto;
+  flex: 0 0 auto;
+}
+
+.dashboard-timer-column .timer-display {
+  font-size: clamp(3rem, 4.2vw, 4rem) !important;
+}
+
+.dashboard-side-column {
+  grid-area: side;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
+  gap: 1.25rem;
+  min-width: 0;
+  min-height: 620px;
+}
+
+.dashboard-mood-card {
+  min-width: 0;
+  min-height: 0;
+  height: fit-content;
+  overflow: visible;
+}
+
+.dashboard-shortcuts {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 1.2rem;
+}
+
+.dashboard-shortcuts-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.dashboard-shortcuts-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.dashboard-shortcuts-heading span {
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+}
+
+.dashboard-shortcut-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: stretch;
+  gap: 0.6rem;
+}
+
+.dashboard-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  min-height: 68px;
+  padding: 0.62rem;
+  border: 1px solid #e7ece7;
+  border-radius: 11px;
+  background: #fbfcfb;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+
+.dashboard-shortcut:hover {
+  transform: translateY(-1px);
+  border-color: #c9d9ca;
+  background: #fff;
+}
+
+.dashboard-shortcut:focus-visible {
+  outline: 2px solid #56835e;
+  outline-offset: 2px;
+}
+
+.dashboard-shortcut-icon {
+  display: grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 9px;
+  background: #eef4ed;
+  color: #39734e;
+}
+
+.dashboard-shortcut-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dashboard-shortcut > span:nth-child(2) {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.dashboard-shortcut strong {
+  overflow: hidden;
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-shortcut small {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 0.62rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-shortcut-arrow {
+  margin-left: auto;
+  color: #839087;
+  font-size: 1.1rem;
+}
+
+@media (min-width: 1101px) and (max-width: 1440px) {
+  .command-center-layout {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-areas:
+      "progress progress"
+      "tasks timer"
+      "side side";
+    grid-template-rows: auto minmax(620px, auto) auto;
+  }
+
+  .dashboard-daily-progress-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) !important;
+  }
+
+  .dashboard-daily-progress-card > div:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-timer-column {
+    min-height: 620px !important;
+  }
+
+  .dashboard-timer-column .timer-circle {
+    width: min(320px, 82%) !important;
+    min-height: 280px;
+  }
+
+  .dashboard-side-column {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 0.9fr);
+    grid-template-rows: auto;
+    min-height: 0;
+  }
+
+  .dashboard-shortcuts {
+    height: 100%;
+  }
+
+  .dashboard-shortcut-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+  .command-center-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "progress"
+      "timer"
+      "side"
+      "tasks";
+    grid-template-rows: auto auto auto auto;
+    min-height: 0;
+  }
+
+  .dashboard-tasks-column,
+  .dashboard-timer-column {
+    min-height: 0 !important;
+  }
+
+  .dashboard-side-column {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    min-height: 0;
+  }
+
+  .dashboard-shortcuts {
+    height: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .command-center-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "progress"
+      "timer"
+      "side"
+      "tasks";
+    grid-template-rows: auto auto auto auto;
+    gap: 1rem;
+    min-height: 0;
+    padding-bottom: 1.5rem;
+  }
+
+  .dashboard-daily-progress-card {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .dashboard-daily-progress-card > div:last-child {
+    grid-column: auto;
+  }
+
+  .dashboard-tasks-column,
+  .dashboard-timer-column {
+    min-height: 0 !important;
+    padding: 1.2rem !important;
+  }
+
+  .dashboard-timer-column .timer-circle {
+    width: min(320px, 82vw) !important;
+    min-height: 260px;
+  }
+
+  .dashboard-side-column {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    min-height: 0;
+  }
+
+  .dashboard-shortcuts {
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .command-center-layout::before {
+    animation: none !important;
+  }
+
+  .dashboard-shortcut,
+  .dashboard-shortcut-icon,
+  .dashboard-mood-card * {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* One persistent ambient layer stays mounted while signed-in pages change. */
+.app-container:has(header.modern-sidebar) {
+  position: relative;
+  isolation: isolate;
+}
+
+.app-container:has(header.modern-sidebar)::before {
+  position: fixed;
+  z-index: 0;
+  inset: 0 0 0 250px;
+  background:
+    radial-gradient(ellipse at 16% 18%, #a7d8b466 0, transparent 36%),
+    radial-gradient(ellipse at 78% 26%, #a8c8eb5c 0, transparent 35%),
+    radial-gradient(ellipse at 68% 82%, #e9c7a452 0, transparent 38%),
+    radial-gradient(ellipse at 25% 72%, #c7b7e84f 0, transparent 36%);
+  background-size: 220% 220%;
+  content: '';
+  filter: blur(34px);
+  pointer-events: none;
+  animation: dashboardGradientDrift 14s ease-in-out infinite alternate;
+}
+
+.app-container:has(header.modern-sidebar) > main {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  background: transparent !important;
+  animation: none !important;
+}
+
+.app-container:has(header.modern-sidebar) > main > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Frosted glass surfaces shared by all signed-in pages. Keep form controls and
+   status/alert colors untouched so their purpose stays clear. */
+.app-container:has(header.modern-sidebar) main .glass-panel,
+.app-container:has(header.modern-sidebar) main .settings-left-card,
+.app-container:has(header.modern-sidebar) main .settings-right-card,
+.app-container:has(header.modern-sidebar) main .coach-card,
+.app-container:has(header.modern-sidebar) main .collection-card,
+.app-container:has(header.modern-sidebar) main .flashcard-card,
+.app-container:has(header.modern-sidebar) main .flashcard-study-header,
+.app-container:has(header.modern-sidebar) main .flashcard-exam-header,
+.app-container:has(header.modern-sidebar) main .flashcard-exam-card,
+.app-container:has(header.modern-sidebar) main .flashcard-collections-panel {
+  background-color: rgba(255, 255, 255, 0.30) !important;
+  border-color: rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 0 14px 38px rgba(40, 58, 48, 0.075), 0 1px 0 rgba(255,255,255,.72) inset !important;
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+.app-container:has(header.modern-sidebar) main .todo-item,
+.app-container:has(header.modern-sidebar) main .dashboard-shortcut,
+.app-container:has(header.modern-sidebar) main .coach-metric-card {
+  background-color: rgba(255, 255, 255, 0.28) !important;
+  border-color: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+/* Analytics uses inline styles for its card shells, so target only the actual
+   panel containers and leave the small colored data badges alone. */
+.app-container:has(header.modern-sidebar) .analytics-stat-grid > div,
+.app-container:has(header.modern-sidebar) .analytics-focus-column > div,
+.app-container:has(header.modern-sidebar) .analytics-review-column > div,
+.app-container:has(header.modern-sidebar) .analytics-review-column > section {
+  background-color: rgba(255, 255, 255, 0.30) !important;
+  border-color: rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 0 14px 38px rgba(40, 58, 48, 0.07), 0 1px 0 rgba(255,255,255,.72) inset !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+.app-container:has(header.modern-sidebar) .analytics-grid-2x2 > .analytics-focus-column,
+.app-container:has(header.modern-sidebar) .analytics-grid-2x2 > .analytics-review-column {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-container:has(header.modern-sidebar)::before {
+    animation: none !important;
+  }
+}
+
+/* Applying a mood keeps the timer's standard color and plays one soft pulse. */
+.timer-circle::before {
+  position: absolute;
+  z-index: 0;
+  inset: -7px;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+}
+
+.timer-circle.mood-applied {
+  animation: moodTimerPulse 860ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+.timer-circle.mood-applied::before {
+  border-color: rgba(78,130,83,.34);
+  animation: moodTimerHalo 860ms ease-out both;
+}
+
+@keyframes moodTimerPulse {
+  0% { transform: scale(.96); box-shadow: 0 0 0 0 rgba(78,130,83,.2), inset 0 0 0 1px rgba(0,0,0,.04); }
+  42% { transform: scale(1.035); box-shadow: 0 0 0 8px transparent, 0 0 34px 5px rgba(78,130,83,.2), inset 0 0 0 1px rgba(0,0,0,.04); }
+  100% { transform: scale(1); box-shadow: 0 10px 32px -6px rgba(78,130,83,.2), inset 0 0 0 1px rgba(0,0,0,.04); }
+}
+
+@keyframes moodTimerHalo {
+  0% { opacity: 0; transform: scale(.98); }
+  28% { opacity: .7; }
+  100% { opacity: 0; transform: scale(1.055); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timer-circle.mood-applied,
+  .timer-circle.mood-applied::before {
+    animation: none !important;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1280px) {
+  .app-container:has(header.modern-sidebar)::before {
+    inset-inline-start: 205px;
+  }
+}
+
+@media (max-width: 768px) {
+  .app-container:has(header.modern-sidebar)::before {
+    inset-inline-start: 0;
+  }
+
+  .mobile-top-header {
+    background: linear-gradient(105deg, #f9fbf9f2, #edf5f0ed 56%, #f1f4faef) !important;
+    border-bottom-color: #ffffffc9 !important;
+    box-shadow: 0 5px 20px #263c3008 !important;
+    backdrop-filter: blur(22px) saturate(145%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  }
+
+  .mobile-bottom-nav {
+    background: linear-gradient(105deg, #f9fbf9f2, #edf5f0ed 56%, #f1f4faef) !important;
+    border-top-color: #ffffffd6 !important;
+    box-shadow: 0 -8px 28px #263c3012 !important;
+    backdrop-filter: blur(22px) saturate(145%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-container:has(header.modern-sidebar)::before {
+    animation: none;
+  }
+}
+
+/* Shared type scale: keep regular copy calm and reserve heavier weights for hierarchy. */
+.app-container > main *,
+.modern-sidebar * {
+  font-weight: 400 !important;
+}
+
+.app-container > main :is(p, li, small, label, input, select, textarea, summary),
+.modern-sidebar :is(a, button, p, span, small, label) {
+  font-weight: 400 !important;
+}
+
+.app-container > main :is(button, a),
+.modern-sidebar :is(a, button) {
+  font-weight: 500 !important;
+}
+
+.app-container > main :is(h1, h2, h3, h4, h5, h6),
+.ifocus-page-title {
+  font-weight: 600 !important;
+}
+
+.app-container > main :is(strong, b),
+.modern-sidebar :is(strong, b) {
+  font-weight: 600 !important;
+}
+
+/* Preserve intentional rich-text formatting inside the Notes Vault editor. */
+.app-container > main [contenteditable="true"] {
+  font-weight: 400;
+}
+
+.app-container > main [contenteditable="true"] :is(strong, b) {
+  font-weight: 700 !important;
+}
+
+@media (min-width: 1151px) and (min-height: 761px) {
+  .app-container:has(header.modern-sidebar) > main:has([data-page="tasks"]) {
+    overflow: hidden;
+  }
+}
+
+/* Keep the Study Chat page fixed while its conversation owns the scrolling. */
+.app-container:has(.study-chat-viewport) > main {
+  box-sizing: border-box !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Keep Notes Vault fixed to the viewport; the editor paper owns its scroll. */
+.app-container:has([data-page="vault"]) > main {
+  box-sizing: border-box !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Shared heading rhythm for the main study sections. */
+.ifocus-page-eyebrow {
+  display: block !important;
+  margin: 0 0 .42rem !important;
+  color: #66816a !important;
+  font-size: .72rem !important;
+  font-weight: 650 !important;
+  letter-spacing: .12em !important;
+  line-height: 1.25 !important;
+  text-transform: uppercase !important;
+}
+
+.ifocus-page-title {
+  margin: 0 !important;
+  color: var(--text-primary) !important;
+  font-size: clamp(1.85rem, 3vw, 2.25rem) !important;
+  font-weight: 680 !important;
+  letter-spacing: -.045em !important;
+  line-height: 1.16 !important;
+}
+
+.ifocus-page-description {
+  margin: .42rem 0 0 !important;
+  color: var(--text-secondary) !important;
+  font-size: .94rem !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+}
+
+.dashboard-manage-tasks { display:inline-flex; align-items:center; gap:.35rem; padding:.25rem .5rem; border:1px solid #dce7df; border-radius:7px; background:#ffffff69; color:#4c7556; font-size:.69rem; text-decoration:none; white-space:nowrap; }
+.dashboard-manage-tasks:hover { background:#ffffffb3; border-color:#a8c4af; }
+
+/* Keep elapsed progress on the outer ring, outside the frosted timer face. */
+.command-center-layout .timer-circle,
+.command-center-layout .timer-circle.break-mode { background:rgba(248,252,248,.72); box-shadow:0 12px 32px #345b3d14; }
+.command-center-layout .timer-circle::after { inset:10px; background:rgba(255,255,255,.18); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; }
+.timer-progress-ring { position:absolute; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; overflow:visible; }
+.timer-progress-track,.timer-progress-arc { fill:none; stroke-width:6; }
+.timer-progress-track { stroke:rgba(99,140,109,.10); }
+.timer-progress-arc { stroke:#63896a; stroke-linecap:round; transition:stroke-dasharray .6s linear; }
+.command-center-layout .timer-inner { z-index:3; }
+#globalMiniTimerPill { border-color:#c8ddce !important; box-shadow:0 6px 22px #315b3d20 !important; font-family:var(--font-interface),sans-serif; }
+#globalMiniTimerPill button { flex-shrink:0; margin:0 !important; padding:0 !important; width:32px !important; height:32px !important; }
+#globalMiniTimerPill > div:has(> span) { flex-shrink:0; }
+#globalMiniTimerPill span { font-family:inherit; }
+@media(prefers-reduced-motion:reduce) { .timer-progress-arc { transition:none; } }
+
+@media (min-width: 1000px) and (min-height: 700px) {
+  .app-container:has([data-page="tasks"]) > main { height:100dvh !important; min-height:0 !important; padding:0 !important; overflow:hidden !important; box-sizing:border-box; }
 }

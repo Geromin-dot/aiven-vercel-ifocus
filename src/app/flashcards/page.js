@@ -5,7 +5,6 @@ import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import HelpButton from '@/components/HelpButton';
 import { FlashcardUploadGuide } from '@/components/StudyGuides';
-import AIUsageNotice from '@/components/AIUsageNotice';
 import emptyStateImg from '../../img/empty_flashcard_state.png';
 import { reconcileCloudTelemetry, setBreakGateDeck } from '@/lib/telemetrySync';
 import { AI_VERIFICATION_MESSAGE, canUseStudyAI } from '@/lib/aiVerification';
@@ -107,6 +106,7 @@ export default function FlashcardsPage() {
 
   // Deck Creation State
   const [deckName, setDeckName] = useState('');
+  const [sourceNoteTitle, setSourceNoteTitle] = useState('');
   const [activeTab, setActiveTab] = useState('text'); // 'text' | 'pdf'
   const [notesText, setNotesText] = useState('');
   const [cardCount, setCardCount] = useState(8);
@@ -361,6 +361,31 @@ export default function FlashcardsPage() {
 
   useEffect(() => {
     fetchDecks();
+  }, []);
+
+  useEffect(() => {
+    const noteId = new URLSearchParams(window.location.search).get('noteId');
+    if (!noteId) return;
+    let current = true;
+    fetch('/api/notes', { cache: 'no-store' })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not load the saved note.');
+        const note = Array.isArray(data) ? data.find(item => item.id === noteId) : null;
+        if (!note) throw new Error('That saved note could not be found.');
+        if (!current) return;
+        setSourceNoteTitle(note.title);
+        setDeckName(note.title);
+        setNotesText(note.content);
+        setActiveTab('text');
+        setView('create');
+      })
+      .catch(error => {
+        if (!current) return;
+        setToastMessage({ message: error.message, type: 'error' });
+        window.setTimeout(() => setToastMessage(null), 3200);
+      });
+    return () => { current = false; };
   }, []);
 
   // 2. Handle PDF File Selection & Base64 Conversion
@@ -961,17 +986,19 @@ export default function FlashcardsPage() {
         <div className="glass-panel flashcard-collections-panel" style={{ minHeight: decks.length === 0 ? 'calc(100vh - 3.5rem)' : 'auto', display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', flexShrink: 0 }}>
             <div>
+              <p className="ifocus-page-eyebrow">IFOCUS STUDY TOOLS</p>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.25rem' }}>
-                <h2 style={{ fontSize: '1.6rem', color: 'var(--text-primary)', margin: 0 }}>My Flashcard Collections</h2>
+                <h2 className="ifocus-page-title" style={{ fontSize: '1.6rem', color: 'var(--text-primary)', margin: 0 }}>My Flashcard Collections</h2>
                 <HelpButton topic="flashcards" title="Flashcards & Practice Exams Tutorial" />
               </div>
-              <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '0.92rem' }}>Review your generated study decks or create a new one from notes or PDF.</p>
+              <p className="ifocus-page-description" style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '0.92rem' }}>Review your generated study decks or create a new one from notes or PDF.</p>
             </div>
             <button 
               className="btn-primary" 
               style={{ padding: '0.6rem 1.25rem', marginTop: 0, width: 'auto', fontSize: '0.92rem' }} 
               onClick={() => {
                 setDeckName('');
+                setSourceNoteTitle('');
                 setNotesText('');
                 handleClearPdf();
                 setView('create');
@@ -1206,7 +1233,6 @@ export default function FlashcardsPage() {
             </div>
 
             <FlashcardUploadGuide />
-            <AIUsageNotice feature="flashcards" />
 
             {/* Input Mode Tabs */}
             <div style={{ display: 'flex', gap: '0.5rem', borderBottom: '1px solid var(--glass-border)', paddingBottom: '0.5rem' }}>
@@ -1229,6 +1255,7 @@ export default function FlashcardsPage() {
             {/* Tab 1: Text Notes Input */}
             {activeTab === 'text' && (
               <div>
+                {sourceNoteTitle && <p style={{ margin: '0 0 0.55rem', padding: '0.55rem 0.7rem', border: '1px solid rgba(79, 121, 84, 0.2)', borderRadius: '9px', background: 'rgba(232, 243, 233, 0.55)', color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Loaded from Notes Vault: <strong style={{ color: 'var(--text-primary)' }}>{sourceNoteTitle}</strong>. Review the material, then generate your flashcards.</p>}
                 <textarea 
                   rows={10}
                   placeholder="Paste lecture notes, textbook definitions, or summaries here..."

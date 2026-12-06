@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { PrismaClient } from '@prisma/client';
 
-test('database enforces daily caps under concurrent requests and preserves identity/device data', { skip: process.env.IFOCUS_DB_TEST !== '1' }, async () => {
+test('uncapped requests preserve identity/device data without creating daily usage records', { skip: process.env.IFOCUS_DB_TEST !== '1' }, async () => {
   const prisma = new PrismaClient();
   const userId = `ifocus-context-test-${randomUUID()}`;
   try {
@@ -16,10 +16,10 @@ test('database enforces daily caps under concurrent requests and preserves ident
     vm.runInContext(source.replace(/^import .*;\r?\n/gm, '').replaceAll('export ', '') + '\nglobalThis.reserve=reserveDailyAIRequest;', context);
     const reflection = await Promise.all(Array.from({ length: 17 }, () => context.reserve(userId, 'reflection')));
     const flashcards = await Promise.all(Array.from({ length: 8 }, () => context.reserve(userId, 'flashcards')));
-    assert.equal(reflection.filter(result => result.allowed).length, 10);
-    assert.equal(flashcards.filter(result => result.allowed).length, 3);
+    assert.equal(reflection.filter(result => result.allowed).length, 17);
+    assert.equal(flashcards.filter(result => result.allowed).length, 8);
     const records = await prisma.aiDailyUsage.findMany({ where: { userId } });
-    assert.deepEqual(records.map(record => [record.feature, record.count]).sort(), [['flashcards', 3], ['reflection', 10]]);
+    assert.equal(records.length, 0);
     const identities = await Promise.all(['Male', 'Female'].map(sex => prisma.user.updateMany({ where: { id: userId, sex: null }, data: { sex } })));
     assert.equal(identities.reduce((sum, result) => sum + result.count, 0), 1);
     await prisma.user.update({ where: { id: userId }, data: { studyDevice: 'mobile' } });

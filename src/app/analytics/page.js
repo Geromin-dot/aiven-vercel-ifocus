@@ -483,10 +483,11 @@ export default function AnalyticsPage() {
 
       {/* Header Bar */}
       <div style={{ flexShrink: 0, marginBottom: '0.05rem' }}>
-        <h2 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+        <p className="ifocus-page-eyebrow">IFOCUS STUDY TOOLS</p>
+        <h2 className="ifocus-page-title" style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
           Study Analytics
         </h2>
-        <p style={{ color: 'var(--text-secondary)', margin: '0.15rem 0 0 0', fontSize: '0.82rem' }}>
+        <p className="ifocus-page-description" style={{ color: 'var(--text-secondary)', margin: '0.15rem 0 0 0', fontSize: '0.82rem' }}>
           Your real-time Pomodoro focus metrics, BreakGate compliance, and retention health.
         </p>
       </div>

@@ -3,7 +3,6 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '../../auth/[...nextauth]/route';
 import { callGemini } from '@/lib/gemini';
 import { AI_VERIFICATION_MESSAGE, canUseStudyAI } from '@/lib/aiVerification';
-import { reserveDailyAIRequest } from '@/lib/aiDailyUsage';
 
 export const maxDuration = 60;
 
@@ -142,8 +141,6 @@ Return the output STRICTLY as a valid JSON object with a cards array using this 
       });
     }
 
-    const allowance = await reserveDailyAIRequest(session.user.id, 'flashcards');
-    if (!allowance.allowed) return NextResponse.json({ error: 'You have used your 3 flashcard generations today. Try again after midnight, Philippine time.' }, { status: 429 });
     const openAIKey = process.env.OPENAI_API_KEY?.trim();
     provider = openAIKey ? 'openai' : 'gemini';
     let responseProvider = provider;
@@ -230,7 +227,6 @@ Return the output STRICTLY as a valid JSON object with a cards array using this 
         back: c.back || 'Definition'
       }))
     }, { headers: { 'X-iFocus-AI-Provider': responseProvider, ...(model ? { 'X-iFocus-AI-Model': model } : {}),
-      'X-iFocus-AI-Remaining': String(allowance.limit - allowance.used),
       'Server-Timing': `ai;dur=${aiMs}, total;dur=${totalMs}` } });
 
   } catch (error) {

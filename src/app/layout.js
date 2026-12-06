@@ -1,9 +1,15 @@
-import { Inter } from "next/font/google";
 import "./globals.css";
+import localFont from "next/font/local";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
+const interfaceFont = localFont({
+  src: [
+    { path: "../../public/fonts/plus-jakarta-sans/400.woff2", weight: "400", style: "normal" },
+    { path: "../../public/fonts/plus-jakarta-sans/500.woff2", weight: "500", style: "normal" },
+    { path: "../../public/fonts/plus-jakarta-sans/600.woff2", weight: "600", style: "normal" },
+    { path: "../../public/fonts/plus-jakarta-sans/700.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-interface",
+  display: "swap",
 });
 
 import BackgroundBlobs from "@/components/BackgroundBlobs";
@@ -48,7 +54,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${inter.variable}`}>
+    <html lang="en" className={interfaceFont.variable} data-scroll-behavior="smooth">
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -57,7 +63,7 @@ export default function RootLayout({ children }) {
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <link rel="icon" type="image/png" href="/applogo.png" />
       </head>
-      <body className={inter.className}>
+      <body>
         <BackgroundBlobs />
         <Providers>
           <ProtectedSessionBoundary>

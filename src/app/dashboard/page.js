@@ -5,17 +5,17 @@
 import AppDialog from '@/components/AppDialog';
 import CoachSupportDialog from '@/components/CoachSupportDialog';
 import StudyCycleButtons from '@/components/StudyCycleButtons';
-import { TaskEffortGuide } from '@/components/StudyGuides';
-import AIUsageNotice from '@/components/AIUsageNotice';
 import { TIMER_PRESETS, STUDY_PACING } from '@/lib/reflectionPlan';
-import CoachDisclaimer from '@/components/CoachDisclaimer';
 import CoachNotice from '@/components/CoachNotice';
 import { playNotificationChime } from '@/lib/coachNoticeSound';
 import { DEFAULT_BREAK_GATE_QUESTIONS, normalizeBreakGateQuestionCount } from '@/lib/breakGatePreferences';
 import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import HelpButton from '@/components/HelpButton';
+import MoodPacingCheckIn from '@/components/MoodPacingCheckIn';
+import MoodTaskRecommendation from '@/components/MoodTaskRecommendation';
 import { clearAiTimerAdjustment, reconcileCloudTelemetry, setAiTimerAdjustment } from '@/lib/telemetrySync';
 import { remainingTime, settlePresence, toggleTimerState, getTimerDeviceId } from '@/lib/timerState';
 import { formatFocusMinutes, sessionMinutes } from '@/lib/studyStats';
@@ -95,6 +95,8 @@ export default function CommandCenterPage() {
   const [isFocus, setIsFocus] = useState(true);
   const [timerPreset, setTimerPreset] = useState('25/5');
   const [sessionCount, setSessionCount] = useState(1);
+  const [timerMoodPulse, setTimerMoodPulse] = useState(0);
+  const [moodRecommendation, setMoodRecommendation] = useState(null);
   
   // BreakGate Modal State
   const [showBreakGate, setShowBreakGate] = useState(false);
@@ -211,24 +213,6 @@ export default function CommandCenterPage() {
         ...setAiTimerAdjustment(savedReply),
       });
     } catch { /* Timer remains usable when storage is unavailable. */ }
-  };
-
-  // Dynamic Focus Quotes
-  const FOCUS_QUOTES = [
-    { quote: "Focus is saying no to 1,000 other good ideas.", author: "Steve Jobs" },
-    { quote: "You fall to the level of your systems. Master the daily routine.", author: "James Clear" },
-    { quote: "Deep uninterrupted work is the superpower of the modern economy.", author: "Cal Newport" },
-    { quote: "Small daily improvements over time compound into massive results.", author: "Robin Sharma" },
-    { quote: "Simplicity is the prerequisite for reliability and peace of mind.", author: "Edsger Dijkstra" },
-    { quote: "Action is the foundational key to all success and progress.", author: "Pablo Picasso" },
-    { quote: "Energy flows where your mindful attention goes.", author: "Tony Robbins" },
-    { quote: "Do what you can, with what you have, right where you are.", author: "Theodore Roosevelt" }
-  ];
-  const [quoteIndex, setQuoteIndex] = useState(0);
-  const currentQuote = FOCUS_QUOTES[quoteIndex % FOCUS_QUOTES.length];
-
-  const shuffleQuote = () => {
-    setQuoteIndex(prev => (prev + 1) % FOCUS_QUOTES.length);
   };
 
   // Keystroke Telemetrics Engine State & Refs (Always-On Real-time Reading)
@@ -1859,6 +1843,18 @@ export default function CommandCenterPage() {
     }
   };
 
+  const applyMoodTaskOrder = async (orderedIds, snapshot) => {
+    const current = todosRef.current;
+    const signature = items => JSON.stringify(items.map(task => [task.id, task.text, task.details, task.deadline, task.priority, task.completed]));
+    if (signature(current) !== signature(snapshot)) throw new Error('Your task list changed. Close this recommendation and apply your mood again for a fresh review.');
+    const active = current.filter(task => !task.completed);
+    if (orderedIds.length !== active.length || new Set(orderedIds).size !== active.length || orderedIds.some(id => !active.some(task => task.id === id))) throw new Error('The suggested order does not match your current tasks. Please request a new review.');
+    const next = [...orderedIds.map(id => active.find(task => task.id === id)), ...current.filter(task => task.completed)];
+    if (!await persistTaskOrder(next)) throw new Error('Could not save the suggested order. Your current order is unchanged. Please try again.');
+    todosRef.current = next;
+    setTodos(next);
+  };
+
   const getVisibleTodoOrder = (fromId, toId) => {
     if (!toId || fromId === toId) return filteredTodos;
     const visible = [...filteredTodos];
@@ -2105,14 +2101,114 @@ export default function CommandCenterPage() {
       {/* Background Audio Element */}
       {/* Global audio is managed in GlobalTimer */}
 
-      {/* Column 1: Task Command Center (Apple Reminders iOS Style) */}
-      <div className="glass-panel dashboard-tasks-column" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, padding: '1.4rem 1.45rem', overflow: 'hidden' }}>
+        <div className="glass-panel dashboard-daily-progress-card" style={{ display: 'grid', gridTemplateColumns: 'minmax(210px, 0.85fr) minmax(320px, 1.45fr) minmax(210px, 0.8fr)', alignItems: 'center', gap: '1rem', padding: '1rem 1.35rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <h2 style={{ fontSize: '1.25rem', margin: 0, fontWeight: 700 }}>Daily Progress</h2>
+              <div style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                <span style={{ fontWeight: 600, color: 'var(--primary-accent)' }}>{todos.filter(t => t.completed).length}/{todos.length || 0}</span> Tasks completed
+              </div>
+            </div>
+
+            {/* Silky-Smooth Animated SVG Progress Ring */}
+            <div style={{ position: 'relative', width: '64px', height: '64px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <svg width="64" height="64" viewBox="0 0 64 64" style={{ transform: 'rotate(-90deg)' }}>
+                {/* Background Track */}
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="26"
+                  fill="none"
+                  stroke="rgba(0,0,0,0.06)"
+                  strokeWidth="5"
+                />
+                {/* Smooth Animated Progress Stroke */}
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="26"
+                  fill="none"
+                  stroke="var(--primary-accent)"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  strokeDasharray={2 * Math.PI * 26}
+                  strokeDashoffset={2 * Math.PI * 26 * (1 - (todos.length ? todos.filter(t => t.completed).length / todos.length : 0))}
+                  style={{ transition: 'stroke-dashoffset 0.75s cubic-bezier(0.4, 0, 0.2, 1)' }}
+                />
+              </svg>
+              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                {Math.round((todos.filter(t => t.completed).length / (todos.length || 1)) * 100)}%
+              </div>
+            </div>
+          </div>
+
+          {/* Daily Momentum Mini Stats (Focus Time, Sessions, Streak) */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: '0.5rem',
+            padding: '0.65rem 0.6rem',
+            background: 'rgba(0, 0, 0, 0.02)',
+            borderRadius: '14px',
+            border: '1px solid rgba(0, 0, 0, 0.05)'
+          }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Focus
+              </div>
+              <div style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--primary-accent)', marginTop: '2px' }}>
+                {formatFocusMinutes(dailyFocusStats.minutes)}
+              </div>
+            </div>
+            <div style={{ textAlign: 'center', borderLeft: '1px solid rgba(0, 0, 0, 0.06)', borderRight: '1px solid rgba(0, 0, 0, 0.06)' }}>
+              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Sessions
+              </div>
+              <div style={{ fontSize: '1rem', fontWeight: 800, color: '#2563eb', marginTop: '2px' }}>
+                {dailyFocusStats.sessions}
+              </div>
+            </div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Streak
+              </div>
+              <div style={{ fontSize: '1rem', fontWeight: 800, color: '#d97706', marginTop: '2px' }}>
+                {dailyFocusStats.streak} {dailyFocusStats.streak === 1 ? 'Day' : 'Days'}
+              </div>
+            </div>
+          </div>
+
+          {/* Task Completion Health Indicator */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0.55rem 0.85rem',
+            background: 'rgba(78, 130, 83, 0.06)',
+            borderRadius: '12px',
+            border: '1px solid rgba(78, 130, 83, 0.12)',
+            fontSize: '0.76rem',
+            color: 'var(--text-secondary)'
+          }}>
+            <span>
+              Active: <strong style={{ color: 'var(--text-primary)' }}>{todos.filter(t => !t.completed).length}</strong> pending · <strong style={{ color: 'var(--primary-accent)' }}>{todos.filter(t => t.completed).length}</strong> done
+            </span>
+            <span style={{ fontWeight: 700, color: '#2e7d32', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              {todos.length > 0 && todos.filter(t => t.completed).length === todos.length ? 'All Clear' : 'In Flow'}
+            </span>
+          </div>
+
+
+        </div>
+
+      {/* Task list */}
+      <div className="glass-panel dashboard-tasks-column" style={{ display: 'flex', flexDirection: 'column', height: 'auto', minHeight: 0, padding: '1.4rem 1.45rem', overflow: 'visible' }}>
         
         {/* Header Row */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <div>
-              <h2 style={{ fontSize: '1.25rem', margin: 0, fontWeight: 700 }}>Tasks List</h2>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '.6rem' }}><h2 style={{ fontSize: '1.25rem', margin: 0, fontWeight: 700 }}>Tasks List</h2><Link href="/tasks" className="dashboard-manage-tasks">Manage tasks <span aria-hidden="true">↗</span></Link></div>
               <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                 {todos.filter(t => t.completed).length}/{todos.length} Done
               </span>
@@ -2151,7 +2247,7 @@ export default function CommandCenterPage() {
           </div>
         </div>
 
-        <TaskEffortGuide />
+
 
         {/* Quick Add Bar */}
         <div className="task-quick-add" style={{
@@ -2572,7 +2668,7 @@ export default function CommandCenterPage() {
         </div>
       </div>
 
-      {/* Column 2: Pomodoro Timer & Audio Centerpiece (Full Height) */}
+      {/* Focus Timer */}
       <div className="glass-panel dashboard-timer-column" id="dashboardTimerSection" style={{ overflow: 'hidden', minWidth: 0, boxSizing: 'border-box' }}>
         
         {/* Dynamic Ambient Audio Island Widget */}
@@ -2736,11 +2832,16 @@ export default function CommandCenterPage() {
 
         {/* Grand Circular Pomodoro Timer Ring - Enlarged Centerpiece Hero */}
         <div 
-          className={`timer-circle ${!isFocus ? 'break-mode' : ''}`}
+          key={timerMoodPulse}
+          className={`timer-circle ${!isFocus ? 'break-mode' : ''} ${timerMoodPulse ? 'mood-applied' : ''}`}
           style={{ 
             '--progress': `${progressPercent}%`
           }}
         >
+          <svg className="timer-progress-ring" viewBox="0 0 300 300" aria-hidden="true">
+            <circle className="timer-progress-track" cx="150" cy="150" r="145" />
+            <circle className="timer-progress-arc" cx="150" cy="150" r="145" pathLength="100" strokeDasharray={`${progressPercent} 100`} style={{ opacity: progressPercent > 0 ? 1 : 0 }} transform="rotate(-90 150 150)" />
+          </svg>
           <div className="timer-inner">
             <div className="timer-display">
               {formatTime(timeLeft)}
@@ -2946,266 +3047,53 @@ export default function CommandCenterPage() {
         })()}
       </div>
 
-      {/* Column 3: Daily Progress + Quick Reflection & AI Coach */}
-      <div className="dashboard-column-3" style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem', height: 'auto', minHeight: 0 }}>
-        
-        {/* Top Card: Enlarged Daily Progress & Luxury Inspiring Quote */}
-        <div className="glass-panel dashboard-daily-progress-card" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', padding: '1.35rem 1.45rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div>
-              <h2 style={{ fontSize: '1.25rem', margin: 0, fontWeight: 700 }}>Daily Progress</h2>
-              <div style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                <span style={{ fontWeight: 600, color: 'var(--primary-accent)' }}>{todos.filter(t => t.completed).length}/{todos.length || 0}</span> Tasks was done
-              </div>
-            </div>
-
-            {/* Silky-Smooth Animated SVG Progress Ring */}
-            <div style={{ position: 'relative', width: '64px', height: '64px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <svg width="64" height="64" viewBox="0 0 64 64" style={{ transform: 'rotate(-90deg)' }}>
-                {/* Background Track */}
-                <circle
-                  cx="32"
-                  cy="32"
-                  r="26"
-                  fill="none"
-                  stroke="rgba(0,0,0,0.06)"
-                  strokeWidth="5"
-                />
-                {/* Smooth Animated Progress Stroke */}
-                <circle
-                  cx="32"
-                  cy="32"
-                  r="26"
-                  fill="none"
-                  stroke="var(--primary-accent)"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                  strokeDasharray={2 * Math.PI * 26}
-                  strokeDashoffset={2 * Math.PI * 26 * (1 - (todos.length ? todos.filter(t => t.completed).length / todos.length : 0))}
-                  style={{ transition: 'stroke-dashoffset 0.75s cubic-bezier(0.4, 0, 0.2, 1)' }}
-                />
-              </svg>
-              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                {Math.round((todos.filter(t => t.completed).length / (todos.length || 1)) * 100)}%
-              </div>
-            </div>
-          </div>
-
-          {/* Daily Momentum Mini Stats (Focus Time, Sessions, Streak) */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: '0.5rem',
-            padding: '0.65rem 0.6rem',
-            background: 'rgba(0, 0, 0, 0.02)',
-            borderRadius: '14px',
-            border: '1px solid rgba(0, 0, 0, 0.05)'
-          }}>
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Focus
-              </div>
-              <div style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--primary-accent)', marginTop: '2px' }}>
-                {formatFocusMinutes(dailyFocusStats.minutes)}
-              </div>
-            </div>
-            <div style={{ textAlign: 'center', borderLeft: '1px solid rgba(0, 0, 0, 0.06)', borderRight: '1px solid rgba(0, 0, 0, 0.06)' }}>
-              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Sessions
-              </div>
-              <div style={{ fontSize: '1rem', fontWeight: 800, color: '#2563eb', marginTop: '2px' }}>
-                {dailyFocusStats.sessions}
-              </div>
-            </div>
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: '0.64rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Streak
-              </div>
-              <div style={{ fontSize: '1rem', fontWeight: 800, color: '#d97706', marginTop: '2px' }}>
-                {dailyFocusStats.streak} {dailyFocusStats.streak === 1 ? 'Day' : 'Days'}
-              </div>
-            </div>
-          </div>
-
-          {/* Luxury High-Contrast Focus Quote Widget */}
-          <div style={{
-            marginTop: '0.15rem',
-            padding: '0.95rem 1.15rem',
-            background: '#f2f7f3',
-            border: '1px solid rgba(78, 130, 83, 0.18)',
-            borderRadius: '16px',
-            boxShadow: '0 2px 8px rgba(78, 130, 83, 0.05)'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-              <span style={{ 
-                fontSize: '0.68rem', 
-                fontWeight: 700, 
-                textTransform: 'uppercase', 
-                letterSpacing: '0.8px', 
-                color: '#346b3a',
-                background: 'rgba(78, 130, 83, 0.12)',
-                padding: '2px 8px',
-                borderRadius: '6px'
-              }}>
-                Daily Mindset
-              </span>
-              <button
-                type="button"
-                onClick={shuffleQuote}
-                title="Get another quote"
-                style={{
-                  background: '#ffffff',
-                  border: '1px solid rgba(0,0,0,0.06)',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                  borderRadius: '50%',
-                  width: '24px',
-                  height: '24px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease'
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--primary-accent)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-secondary)'; }}
-              >
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"></path></svg>
-              </button>
-            </div>
-            <div style={{ fontSize: '0.86rem', color: '#0f172a', fontStyle: 'italic', lineHeight: '1.45', fontWeight: 500 }}>
-              "{currentQuote.quote}"
-            </div>
-            <div style={{ fontSize: '0.74rem', color: '#346b3a', fontWeight: 600, marginTop: '5px' }}>
-              — {currentQuote.author}
-            </div>
-          </div>
-
-          {/* Task Completion Health Indicator */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0.55rem 0.85rem',
-            background: 'rgba(78, 130, 83, 0.06)',
-            borderRadius: '12px',
-            border: '1px solid rgba(78, 130, 83, 0.12)',
-            fontSize: '0.76rem',
-            color: 'var(--text-secondary)'
-          }}>
-            <span>
-              Active: <strong style={{ color: 'var(--text-primary)' }}>{todos.filter(t => !t.completed).length}</strong> pending · <strong style={{ color: 'var(--primary-accent)' }}>{todos.filter(t => t.completed).length}</strong> done
-            </span>
-            <span style={{ fontWeight: 700, color: '#2e7d32', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              {todos.length > 0 && todos.filter(t => t.completed).length === todos.length ? 'All Clear' : 'In Flow'}
-            </span>
-          </div>
+      <div className="dashboard-side-column">
+        {moodRecommendation && <MoodTaskRecommendation mood={moodRecommendation.mood} tasks={moodRecommendation.tasks} onApply={applyMoodTaskOrder} onClose={() => setMoodRecommendation(null)} />}
+        <div className="glass-panel dashboard-mood-card" style={{ padding: '1.35rem 1.4rem', minWidth: 0 }}>
+          <MoodPacingCheckIn
+            onApply={(mood) => {
+              const pace = STUDY_PACING[mood.state];
+              if (!pace) return;
+              setTimerMoodPulse(current => current + 1);
+              if (todosRef.current.some(task => !task.completed)) setMoodRecommendation({ mood: mood.state, tasks: [...todosRef.current] });
+              applyEntryAiRhythm({
+                state: mood.state,
+                rhythm: `${pace.workMinutes}m Focus / ${pace.breakMinutes}m Rest`,
+                sessions: reflectionCycles,
+                title: `Suggested pace (${mood.state})`,
+              });
+            }}
+          />
         </div>
 
-        {/* Bottom Card: Quick Reflection & Adaptive AI Coach (Seamless Fit) */}
-        <div id="quick-reflection-card" className="glass-panel" style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', padding: '1.35rem 1.4rem', overflow: 'hidden', boxSizing: 'border-box' }}>
-          <div className="quick-reflection-heading">
-            <div className="quick-reflection-title">
-              <h2 style={{ fontSize: '1.2rem', margin: 0, fontWeight: 700 }}>Quick Reflection</h2>
-              <HelpButton topic="reflection" title="Quick Reflection & AI Coach Tutorial" />
-            </div>
-            <div className="reflection-header-actions"><AIUsageNotice feature="reflection" /><CoachDisclaimer /></div>
-          </div>
-          <p className={aiAvailable ? 'subtitle' : 'account-verification-warning'} style={{ fontSize: '0.78rem', marginBottom: '0.6rem', lineHeight: '1.3' }}>
-            {aiAvailable ? 'Clear your mind. AI coach will adapt your plan.' : AI_VERIFICATION_MESSAGE}
-          </p>
-          
-          {/* Quick Starter Inspiration Chips */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.45rem' }}>
-            {[
-              { label: 'Stressed / Overwhelmed', text: "I'm feeling really stressed with all these deadlines, help me start small." },
-              { label: 'Energetic & Ready', text: "I have high energy right now, want to tackle my hardest task first!" },
-              { label: 'Start with Medium', text: "I want to start with a medium difficulty task to build momentum." }
-            ].map((chip) => (
-              <button
-                key={chip.label}
-                type="button"
-                disabled={!aiAvailable}
-                onClick={() => setReflectionInput(chip.text)}
-                style={{
-                  background: 'rgba(0,0,0,0.03)',
-                  border: '1px solid rgba(0,0,0,0.06)',
-                  borderRadius: '9999px',
-                  padding: '3px 9px',
-                  fontSize: '0.72rem',
-                  color: 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(78,130,83,0.1)'; e.currentTarget.style.color = 'var(--primary-accent)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(0,0,0,0.03)'; e.currentTarget.style.color = 'var(--text-secondary)'; }}
-              >
-                {chip.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Expanded Textarea with Telemetry Event Listeners */}
-          <textarea 
-            className="journal-textarea" 
-            value={reflectionInput}
-            onChange={(e) => {
-              setReflectionInput(e.target.value);
-              handleTelemetryInput(e);
-            }}
-            onKeyDown={handleTelemetryKeyDown}
-            onKeyUp={handleTelemetryKeyUp}
-            aria-describedby={reflectionError ? "reflection-input-error" : undefined}
-              aria-invalid={Boolean(reflectionError)}
-              placeholder="Type how you feel or pick a starter above..."
-            disabled={!aiAvailable || isSubmittingReflection}
-            style={{ 
-              flex: 1,
-              width: '100%',
-              minHeight: '120px',
-              fontSize: '0.88rem', 
-              padding: '0.85rem', 
-              marginBottom: '0.75rem', 
-              resize: 'none', 
-              background: '#ffffff',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid rgba(0,0,0,0.08)',
-              boxSizing: 'border-box'
-            }}
-          ></textarea>
-          {reflectionError && <p id="reflection-input-error" role="alert" className="reflection-input-error">{reflectionError}</p>}
-          {/* Submit Button */}
-          <button 
-            className="btn-primary" 
-            aria-busy={isSubmittingReflection}
-            onClick={submitReflection}
-            disabled={!aiAvailable || isSubmittingReflection || !reflectionInput.trim()}
-            style={{ width: '100%', height: '42px', fontSize: '0.9rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', borderRadius: '9999px', margin: '0 0 0.75rem 0' }}
-          >
-            {isSubmittingReflection ? (
-              <span className="reflection-waiting" role="status">
-                <span className="reflection-waiting-dots" aria-hidden="true"><i /><i /><i /></span>
-                <span>Analyzing your reflection</span>
-              </span>
-            ) : (
-              <>
-                <span>Submit & Analyze</span>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v18"></path><path d="M3 12h18"></path><path d="M19 5l-14 14"></path><path d="M5 5l14 14"></path></svg>
-              </>
-            )}
-          </button>
-
-          {/* AI Coaching Strategy Tip Box */}
-          <div style={{ padding: '0.75rem 0.9rem', background: 'rgba(34, 197, 94, 0.07)', border: '1px solid rgba(34, 197, 94, 0.16)', borderRadius: 'var(--radius-md)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#16a34a', fontWeight: 600, fontSize: '0.8rem', marginBottom: '0.2rem' }}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path></svg>
-              Adaptive AI Coach
-            </div>
-            <p style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: '1.4', margin: 0 }}>
-              AI analyzes emotional friction, reorders your to-dos, and adapts your focus session.
-            </p>
-          </div>
+      <section className="glass-panel dashboard-shortcuts" aria-labelledby="dashboard-shortcuts-title">
+        <div className="dashboard-shortcuts-heading">
+          <h2 id="dashboard-shortcuts-title">Keep learning</h2>
+          <span>More iFocus tools</span>
         </div>
+        <div className="dashboard-shortcut-grid">
+          <a className="dashboard-shortcut" href="/assistant">
+            <span className="dashboard-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span>
+            <span><strong>Ask Study AI</strong><small>Get help with a topic</small></span>
+            <span className="dashboard-shortcut-arrow" aria-hidden="true">›</span>
+          </a>
+          <a className="dashboard-shortcut" href="/planner">
+            <span className="dashboard-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6"/></svg></span>
+            <span><strong>Make a schedule</strong><small>Plan your study time</small></span>
+            <span className="dashboard-shortcut-arrow" aria-hidden="true">›</span>
+          </a>
+          <a className="dashboard-shortcut" href="/flashcards">
+            <span className="dashboard-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 6h14v15H5z"/><path d="M8 3h13v15M8 10h8M8 14h6"/></svg></span>
+            <span><strong>Review flashcards</strong><small>Practice a saved set</small></span>
+            <span className="dashboard-shortcut-arrow" aria-hidden="true">›</span>
+          </a>
+          <a className="dashboard-shortcut" href="/vault">
+            <span className="dashboard-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h11l4 4v14H5z"/><path d="M16 3v5h4M8 12h8M8 16h8"/></svg></span>
+            <span><strong>Open Notes Vault</strong><small>Find a saved note</small></span>
+            <span className="dashboard-shortcut-arrow" aria-hidden="true">›</span>
+          </a>
+        </div>
+      </section>
       </div>
 
       {/* Ambient Soundscapes Modal */}

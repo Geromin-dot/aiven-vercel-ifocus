@@ -36,74 +36,80 @@ model Session {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  username      String?   @unique
-  email         String?   @unique
-  emailVerified DateTime?
-  password      String?
-  image         String?
-  role          String    @default("STUDENT")
-  status        String    @default("ACTIVE")
-  statusReason  String?
-  statusUpdatedAt DateTime?
-  verificationStatus String? @default("PENDING")
-  yearLevel     String?
-  section       String?
-  yearSection   String?
-  genderIdentity String?
-  sex           String?
-  studyDevice   String?
-  currentSessionId String?
-  telemetryState   String?   @db.Text
-  timerPreferences String?   @db.Text
-  pushSubscriptions PushSubscription[]
-  aiDailyUsage AiDailyUsage[]
-  
-  accounts      Account[]
-  sessions      Session[]
-  
+  id                 String             @id @default(cuid())
+  name               String?
+  username           String?            @unique
+  email              String?            @unique
+  emailVerified      DateTime?
+  password           String?
+  image              String?
+  role               String             @default("STUDENT")
+  status             String             @default("ACTIVE")
+  statusReason       String?
+  statusUpdatedAt    DateTime?
+  verificationStatus String?            @default("PENDING")
+  yearLevel          String?
+  section            String?
+  yearSection        String?
+  genderIdentity     String?
+  sex                String?
+  studyDevice        String?
+  currentSessionId   String?
+  telemetryState     String?            @db.Text
+  timerPreferences   String?            @db.Text
+  pushSubscriptions  PushSubscription[]
+  aiDailyUsage       AiDailyUsage[]
+
+  accounts Account[]
+  sessions Session[]
+
   // App specific relations
-  decks         Deck[]
-  studySessions StudySession[]
-  todos         Todo[]
-  
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  decks          Deck[]
+  studySessions  StudySession[]
+  todos          Todo[]
+  notes          StudyNote[]
+  studyPlans     StudyPlan[]
+  calendarEvents CalendarEvent[]
+  studyChats     StudyChat[]
+  moodCheckIns   MoodCheckIn[]
+  weeklyMoodReviews WeeklyMoodReview[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // One browser installation per user/device. Queued jobs never contain push keys.
 model PushSubscription {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  deviceId  String
-  endpoint  String   @unique @db.Text
-  p256dh    String
-  auth      String
+  id         String           @id @default(cuid())
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceId   String
+  endpoint   String           @unique @db.Text
+  p256dh     String
+  auth       String
   lastTestAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  job       PresencePushJob?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  job        PresencePushJob?
 
   @@unique([userId, deviceId])
 }
 
 model PresencePushJob {
-  subscriptionId  String   @id
-  subscription    PushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
-  generation      String
-  version         Float
-  timerSessionId  String?
-  authSessionId   String?
-  checkId         String?
-  remainingSeconds Int     @default(0)
-  dueAt           DateTime?
-  status          String   @default("CANCELLED")
-  scheduledAt     DateTime?
-  leaseUntil      DateTime?
-  deliveredAt     DateTime?
-  updatedAt       DateTime @updatedAt
+  subscriptionId   String           @id
+  subscription     PushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  generation       String
+  version          Float
+  timerSessionId   String?
+  authSessionId    String?
+  checkId          String?
+  remainingSeconds Int              @default(0)
+  dueAt            DateTime?
+  status           String           @default("CANCELLED")
+  scheduledAt      DateTime?
+  leaseUntil       DateTime?
+  deliveredAt      DateTime?
+  updatedAt        DateTime         @updatedAt
 }
 
 model VerificationToken {
@@ -144,35 +150,107 @@ model Card {
 }
 
 model StudySession {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  deckId    String?
-  deck      Deck?    @relation(fields: [deckId], references: [id], onDelete: Cascade)
-  score     Int      @default(0)
-  duration  Int      @default(0)
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deckId     String?
+  deck       Deck?    @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  score      Int      @default(0)
+  duration   Int      @default(0)
   deviceType String?
-  createdAt DateTime @default(now())
+  createdAt  DateTime @default(now())
 }
 
 model Todo {
+  id         String    @id @default(cuid())
+  text       String
+  details    String?   @db.Text
+  deadline   DateTime? @db.Date
+  completed  Boolean   @default(false)
+  priority   String    @default("medium")
+  orderIndex Int       @default(0)
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model StudyPlan {
   id        String   @id @default(cuid())
-  text      String
-  completed Boolean  @default(false)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  planData  String   @db.Text
+  startDate DateTime @db.Date
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, createdAt])
+}
+
+model CalendarEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  details   String?  @db.Text
+  date      DateTime @db.Date
   priority  String   @default("medium")
-  orderIndex Int     @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, date])
+}
+
+model StudyNote {
+  id        String   @id @default(cuid())
+  title     String
+  content   String   @db.Text
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([userId, updatedAt])
+}
+
+model StudyChat {
+  id        String   @id
+  title     String
+  messages  String   @db.Text
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, updatedAt])
+}
+
+model MoodCheckIn {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mood      String
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+}
+
+model WeeklyMoodReview {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart String
+  review    String   @db.Text
+  updatedAt DateTime @updatedAt
+  @@unique([userId, weekStart])
 }
 
 model AiDailyUsage {
-  userId String
+  userId  String
   feature String
-  day String
-  count Int @default(0)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day     String
+  count   Int    @default(0)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, feature, day])
 }

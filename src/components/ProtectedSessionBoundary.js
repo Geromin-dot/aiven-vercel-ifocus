@@ -18,10 +18,26 @@ export default function ProtectedSessionBoundary({ children }) {
   const logoutStarted = useRef(false);
 
   useEffect(() => {
+    let active = true;
     if (!logoutStarted.current && protectedPage && (status === 'unauthenticated' || (status === 'authenticated' && (!session?.user?.id || session.error)))) {
-      try { clearPrivateCache(localStorage); } catch {}
-      window.location.replace(session?.error === 'ACCOUNT_DELETED' ? '/login?error=ACCOUNT_DELETED' : '/login');
+      // A failed session endpoint is not proof that the user signed out.
+      // Recheck before redirecting so a transient server error cannot bounce
+      // repeatedly between /login and the protected page.
+      fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(10000) })
+        .then(async response => {
+          if (!response.ok) throw new Error('Session endpoint unavailable');
+          const current = await response.json();
+          if (!active) return;
+          if (current?.user?.id && !current.error) {
+            setError('Your session is available. Select Try Again to reconnect.');
+            return;
+          }
+          try { clearPrivateCache(localStorage); } catch {}
+          window.location.replace(current?.error === 'ACCOUNT_DELETED' ? '/login?error=ACCOUNT_DELETED' : '/login?error=SESSION_EXPIRED');
+        })
+        .catch(() => { if (active) setError('Could not verify your session. Select Try Again to reconnect.'); });
     }
+    return () => { active = false; };
   }, [protectedPage, status, session?.user?.id, session?.error]);
 
   useEffect(() => {
@@ -51,11 +67,11 @@ export default function ProtectedSessionBoundary({ children }) {
           if (disposed) return;
           if (!current?.user?.id || current.error) {
             try { clearPrivateCache(localStorage); } catch {}
-            window.location.replace(current?.error === 'ACCOUNT_DELETED' ? '/login?error=ACCOUNT_DELETED' : '/login');
+            window.location.replace(current?.error === 'ACCOUNT_DELETED' ? '/login?error=ACCOUNT_DELETED' : '/login?error=SESSION_EXPIRED');
             return;
           }
           // A different account/login in another tab needs fresh page state.
-          if (current.user.id !== session?.user?.id || current.user.sessionId !== session?.user?.sessionId) {
+          if (session?.user?.id && (current.user.id !== session.user.id || current.user.sessionId !== session.user.sessionId)) {
             window.location.replace(window.location.href);
             return;
           }

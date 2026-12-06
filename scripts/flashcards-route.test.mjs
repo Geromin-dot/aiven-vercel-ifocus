@@ -25,10 +25,12 @@ function completed(cards) {
   ] });
 }
 
-test('daily flashcard cap blocks expensive work and malformed uploads consume no allowance', async () => {
-  const post = endpoint({ fetch: () => assert.fail('must not call OpenAI'),
-    reserveDailyAIRequest: async () => ({ allowed: false, limit: 3, used: 3 }) });
-  assert.equal((await post({ type: 'text', text: 'Mitosis is cell division.' })).status, 429);
+test('flashcards remain available beyond the former daily cap and reject malformed uploads', async () => {
+  let generations = 0;
+  const post = endpoint({ fetch: async () => { generations++; return completed([card]); },
+    reserveDailyAIRequest: () => assert.fail('daily quota must not be consulted') });
+  for (let index = 0; index < 5; index++) assert.equal((await post({ type: 'text', text: 'Mitosis is cell division.' })).status, 200);
+  assert.equal(generations, 5);
   const invalid = endpoint({ reserveDailyAIRequest: () => assert.fail('invalid input must not consume allowance') });
   assert.equal((await invalid({ type: 'text', text: 'a'.repeat(35001) })).status, 413);
   assert.equal((await invalid({ type: 'pdf', pdfBase64: 'a'.repeat(4 * 1024 * 1024 + 1) })).status, 413);

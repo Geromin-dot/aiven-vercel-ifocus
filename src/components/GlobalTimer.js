@@ -1913,15 +1913,7 @@ export default function GlobalTimer() {
     ? "Focus Session"
     : "Break Time";
 
-  const pillAnimation = isDraggingMiniTimer
-    ? "none"
-    : timerState.isRunning
-    ? timerState.isFocus
-      ? "ifocusPillPulseRunning 2.4s ease-in-out infinite"
-      : "ifocusPillPulseBreak 2.4s ease-in-out infinite"
-    : isWarning
-    ? "ifocusPillPulseWarning 2s ease-in-out infinite"
-    : "none";
+  const pillAnimation = 'none';
 
   return (
     <>
@@ -2047,11 +2039,11 @@ export default function GlobalTimer() {
             zIndex: 9998,
             display: "flex",
             alignItems: "center",
-            gap: "0.65rem",
-            padding: "0 0.95rem 0 0.75rem",
-            height: "46px",
-            maxHeight: "46px",
-            maxWidth: "250px",
+            gap: "0.75rem",
+            padding: "10px 12px",
+            height: "64px",
+            maxHeight: "64px",
+            maxWidth: "min(310px, calc(100vw - 24px))",
             width: "fit-content",
             boxSizing: "border-box",
             overflow: "hidden",
@@ -2098,65 +2090,17 @@ export default function GlobalTimer() {
             </svg>
           </div>
 
-          {/* Status Indicator Dot with Dual Radar Pulse */}
-          <div
-            style={{
-              position: "relative",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "16px",
-              height: "16px",
-            }}
-          >
-            <span
-              style={{
-                width: "10px",
-                height: "10px",
-                borderRadius: "50%",
-                background: statusColor,
-                boxShadow: timerState.isRunning ? `0 0 8px ${statusColor}` : "none",
-                zIndex: 2,
-                transition: "background 0.25s ease, box-shadow 0.25s ease",
-              }}
-            />
-            {timerState.isRunning && (
-              <>
-                <span
-                  style={{
-                    position: "absolute",
-                    inset: "-2px",
-                    borderRadius: "50%",
-                    border: `2px solid ${statusColor}`,
-                    animation: "ifocusRadarWave 2s cubic-bezier(0, 0, 0.2, 1) infinite",
-                    zIndex: 1,
-                    pointerEvents: "none",
-                  }}
-                />
-                <span
-                  style={{
-                    position: "absolute",
-                    inset: "-2px",
-                    borderRadius: "50%",
-                    border: `2px solid ${statusColor}`,
-                    animation: "ifocusRadarWave 2s cubic-bezier(0, 0, 0.2, 1) infinite 1s",
-                    zIndex: 1,
-                    pointerEvents: "none",
-                  }}
-                />
-    </>
-            )}
-          </div>
+          <span aria-hidden="true" style={{ width: "9px", height: "9px", flexShrink: 0, borderRadius: "50%", background: statusColor, boxShadow: `0 0 0 5px ${statusColor}14`, margin: "0 3px" }} />
 
           {/* Time & Session Label */}
-          <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "2px 0", minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
               <span
                 style={{
                   fontSize: "0.62rem",
-                  fontWeight: 800,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
+                  fontWeight: 500,
+                  textTransform: "none",
+                  letterSpacing: "0.02em",
                   color: statusColor,
                   lineHeight: 1.1,
                   transition: "color 0.25s ease",
@@ -2226,12 +2170,12 @@ export default function GlobalTimer() {
             {/* Time digits with live pulsing colon */}
             <span
               style={{
-                fontSize: "1.2rem",
-                fontWeight: 800,
+                fontSize: "1.25rem",
+                fontWeight: 600,
                 letterSpacing: "-0.02em",
                 color: "#163824",
                 fontVariantNumeric: "tabular-nums",
-                fontFamily: "'Outfit', 'Inter', -apple-system, monospace",
+                fontFamily: "var(--font-interface), sans-serif",
                 lineHeight: 1.15,
                 display: "inline-flex",
                 alignItems: "baseline",
@@ -2716,7 +2660,7 @@ export default function GlobalTimer() {
               style={{
                 display: "flex",
                 flexDirection: "column",
-                gap: "0.65rem",
+                gap: "0.75rem",
                 width: "100%",
                 marginTop: "0.4rem",
               }}
@@ -3091,7 +3035,7 @@ export default function GlobalTimer() {
             </div>
 
             {/* Action Buttons */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem", width: "100%", marginTop: "0.4rem" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "2px 0", minWidth: 0, gap: "0.75rem", width: "100%", marginTop: "0.4rem" }}>
               {completedCycleDetails.wasCustom ? (
                 <>
                   <button

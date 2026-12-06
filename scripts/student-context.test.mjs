@@ -59,7 +59,7 @@ test('sex endpoint requires authentication, validates choices, and refuses repla
   assert.equal((await post('Male')).status, 401);
 });
 
-test('daily allowance changes day at Philippine midnight and uses conditional atomic upsert', async () => {
+test('AI features have no daily cap and do not depend on quota database calls', async () => {
   const source = await read('src/lib/aiDailyUsage.js');
   const calls = [];
   const context = vm.createContext({ prisma: { $queryRaw: async (strings, ...values) => {
@@ -70,9 +70,10 @@ test('daily allowance changes day at Philippine midnight and uses conditional at
   assert.equal(context.day(Date.parse('2026-11-22T16:00:00Z')), '2026-11-23');
   const reflection = await context.reserve('student', 'reflection');
   const flashcards = await context.reserve('student', 'flashcards');
-  assert.equal(reflection.limit, 10);
-  assert.equal(flashcards.limit, 3);
-  assert.match(calls[0].sql, /ON CONFLICT/);
-  assert.match(calls[0].sql, /WHERE "AiDailyUsage"\."count" < /);
+  assert.equal(reflection.limit, null);
+  assert.equal(flashcards.limit, null);
+  const requests = await Promise.all(Array.from({ length: 30 }, () => context.reserve('student', 'studyAssistant')));
+  assert.ok(requests.every(result => result.allowed && result.unlimited && result.remaining === null));
+  assert.equal(calls.length, 0);
   await assert.rejects(context.reserve('student', 'unknown'), /Unknown AI feature/);
 });

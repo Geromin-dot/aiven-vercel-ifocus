@@ -286,16 +286,16 @@ export default function Sidebar() {
           </Link>
         </div>
         
-        <div className="nav-section-title">MENU</div>
+        <div className="nav-section-title">OVERVIEW</div>
         <nav className="nav-links">
           <Link href="/dashboard" onClick={(e) => handleNavClick(e, '/dashboard')} className={pathname === '/dashboard' ? 'active' : ''}>
             <span>Home</span>
             {pathname === '/dashboard' && <span className="nav-indicator-dot" />}
           </Link>
 
-          <Link href="/flashcards" onClick={(e) => handleNavClick(e, '/flashcards')} className={pathname === '/flashcards' ? 'active' : ''}>
-            <span>Flashcards</span>
-            {pathname === '/flashcards' && <span className="nav-indicator-dot" />}
+          <Link href="/tasks" onClick={(e) => handleNavClick(e, '/tasks')} className={pathname === '/tasks' ? 'active' : ''}>
+            <span>Tasks</span>
+            {pathname === '/tasks' && <span className="nav-indicator-dot" />}
           </Link>
 
           <Link href="/analytics" onClick={(e) => handleNavClick(e, '/analytics')} className={pathname === '/analytics' ? 'active' : ''}>
@@ -303,10 +303,36 @@ export default function Sidebar() {
             {pathname === '/analytics' && <span className="nav-indicator-dot" />}
           </Link>
 
+          <div className="nav-section-title nav-subsection-title">STUDY</div>
+
+          <Link href="/assistant" onClick={(e) => handleNavClick(e, '/assistant')} className={pathname === '/assistant' ? 'active' : ''}>
+            <span>Study Chat</span>
+            {pathname === '/assistant' && <span className="nav-indicator-dot" />}
+          </Link>
+
           <Link href="/coach" onClick={(e) => handleNavClick(e, '/coach')} className={pathname === '/coach' ? 'active' : ''}>
             <span>AI Coach</span>
             {pathname === '/coach' && <span className="nav-indicator-dot" />}
           </Link>
+
+          <div className="nav-section-title nav-subsection-title">PLAN &amp; ORGANIZE</div>
+
+          <Link href="/planner" onClick={(e) => handleNavClick(e, '/planner')} className={pathname === '/planner' ? 'active' : ''}>
+            <span>Study Schedule</span>
+            {pathname === '/planner' && <span className="nav-indicator-dot" />}
+          </Link>
+
+          <Link href="/vault" onClick={(e) => handleNavClick(e, '/vault')} className={pathname === '/vault' ? 'active' : ''}>
+            <span>Notes Vault</span>
+            {pathname === '/vault' && <span className="nav-indicator-dot" />}
+          </Link>
+
+          <Link href="/flashcards" onClick={(e) => handleNavClick(e, '/flashcards')} className={pathname === '/flashcards' ? 'active' : ''}>
+            <span>Flashcards</span>
+            {pathname === '/flashcards' && <span className="nav-indicator-dot" />}
+          </Link>
+
+          <div className="nav-section-title nav-subsection-title">ACCOUNT</div>
 
           <Link href="/settings" onClick={(e) => handleNavClick(e, '/settings')} className={`nav-settings-link ${pathname === '/settings' ? 'active' : ''}`}>
             <span>Settings</span>
@@ -453,6 +479,13 @@ export default function Sidebar() {
           <span>Cards</span>
         </Link>
 
+        <Link href="/assistant" onClick={(e) => handleNavClick(e, '/assistant')} className={`mobile-tab-item ${pathname === '/assistant' ? 'active' : ''}`}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h2v-8H5a7 7 0 0 1 14 0h-3v8h2a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z" />
+          </svg>
+          <span>Study</span>
+        </Link>
+
         {/* CENTER GCASH HERO: Elevated Focus Timer Button */}
         <button
           onClick={(e) => {
@@ -474,6 +507,20 @@ export default function Sidebar() {
           </div>
           <span className="gcash-btn-label">Timer</span>
         </button>
+
+        <Link href="/vault" onClick={(e) => handleNavClick(e, '/vault')} className={`mobile-tab-item ${pathname === '/vault' ? 'active' : ''}`}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 5h16v14H4zM8 9h8M8 13h8" />
+          </svg>
+          <span>Vault</span>
+        </Link>
+
+        <Link href="/tasks" onClick={(e) => handleNavClick(e, '/tasks')} className={`mobile-tab-item ${pathname === '/tasks' ? 'active' : ''}`}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 6h11M9 12h11M9 18h11" /><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2" />
+          </svg>
+          <span>Tasks</span>
+        </Link>
 
         {/* Tab 4: Analytics */}
         <Link 

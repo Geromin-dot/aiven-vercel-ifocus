@@ -3,6 +3,13 @@ import { prisma } from '../../../../lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../../auth/[...nextauth]/route';
 
+function parseDeadline(value) {
+  if (value == null || value === '') return null;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? undefined : date;
+}
+
 export async function PUT(req, { params }) {
   try {
     const session = await getServerSession(authOptions);
@@ -25,6 +32,12 @@ export async function PUT(req, { params }) {
 
     const updateData = {};
     if (body.text !== undefined) updateData.text = body.text;
+    if (body.details !== undefined) updateData.details = typeof body.details === 'string' ? body.details.slice(0, 4000) : null;
+    if (body.deadline !== undefined) {
+      const deadline = parseDeadline(body.deadline);
+      if (deadline === undefined) return NextResponse.json({ error: "Choose a valid deadline." }, { status: 400 });
+      updateData.deadline = deadline;
+    }
     if (body.priority !== undefined) updateData.priority = body.priority;
     if (body.completed !== undefined) updateData.completed = body.completed;
 

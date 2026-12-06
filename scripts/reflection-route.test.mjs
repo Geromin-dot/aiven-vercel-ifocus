@@ -30,14 +30,13 @@ test('homeworks is treated as academic context through the Coach route and its o
   assert.equal((await offline({ text, tasks })).data.state, 'Stressed');
 });
 
-test('exhausted daily reflection allowance blocks both providers with an actionable 429', async () => {
-  const post = endpoint(() => assert.fail('must not call Gemini'), undefined, route, {
-    env: { OPENAI_API_KEY: 'test-key' }, fetch: () => assert.fail('must not call OpenAI'),
-    reserveDailyAIRequest: async () => ({ allowed: false, limit: 10, used: 10 }),
+test('Coach stays available beyond the former daily allowance', async () => {
+  let requests = 0;
+  const post = endpoint(async () => { requests++; return { state: 'Engaged', orderedIds: ['a', 'b'], workMinutes: 25, breakMinutes: 5, targetSessions: 2, actionPlan: 'Start with Review anatomy, then solve physiology.' }; }, undefined, route, {
+    reserveDailyAIRequest: () => assert.fail('daily quota must not be consulted'),
   });
-  const result = await post({ text: 'Help me study anatomy for my exam.', tasks });
-  assert.equal(result.status, 429);
-  assert.match(result.data.error, /10.*midnight/);
+  for (let index = 0; index < 12; index++) assert.equal((await post({ text: 'Help me study anatomy for my exam.', tasks })).status, 200);
+  assert.equal(requests, 12);
 });
 
 test('invalid reflections and safety support do not consume AI allowance', async () => {
