@@ -143,6 +143,8 @@ export default function VaultPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [scanning, setScanning] = useState(false);
+  const [scanStage, setScanStage] = useState('reading');
+  const [scanFileName, setScanFileName] = useState('');
   const documentInputRef = useRef(null);
   const editorRef = useRef(null);
   const selectionRef = useRef(null);
@@ -169,7 +171,7 @@ export default function VaultPage() {
     finally { setLoading(false); }
   }, [selectedId]);
 
-  useEffect(() => { loadNotes(); }, [loadNotes]);
+  useEffect(() => { Promise.resolve().then(loadNotes); }, [loadNotes]);
 
   function startNewNote() {
     setSelectedId(null); setTitle(''); setContent(''); setError(''); setNotice('');
@@ -187,6 +189,7 @@ export default function VaultPage() {
     if (file.size > 3 * 1024 * 1024) {
       setError('Choose a file up to 3 MB. Split or compress a larger document.'); return;
     }
+    setScanStage('reading'); setScanFileName(file.name);
     setScanning(true); setError(''); setNotice('');
     try {
       const fileBase64 = await new Promise((resolve, reject) => {
@@ -195,6 +198,7 @@ export default function VaultPage() {
         reader.onerror = () => reject(new Error('Could not read this study file.'));
         reader.readAsDataURL(file);
       });
+      setScanStage('creating');
       const response = await fetch('/api/ai/notes/scan-file', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fileBase64, fileName: file.name }),
@@ -439,12 +443,26 @@ export default function VaultPage() {
       <aside className={styles.list}>
         <label className="sr-only" htmlFor="vault-search">Search saved notes</label><input id="vault-search" className={styles.search} value={search} onChange={event => setSearch(event.target.value)} placeholder="Search notes" />
         <div className={styles.listTitle}><strong>Saved notes</strong><span className={styles.count}>{notes.length}</span></div>
-        {loading ? <p className={styles.empty}>Loading saved notes…</p> : filteredNotes.length ? filteredNotes.map(note => <button key={note.id} type="button" className={`${styles.note} ${selectedId === note.id ? styles.selected : ''}`} onClick={() => openNote(note)}><strong>{note.title}</strong><span>{new Date(note.updatedAt).toLocaleDateString()} · {note.content.length} characters</span></button>) : <p className={styles.empty}>{notes.length ? 'No notes match your search.' : 'No saved notes yet.'}</p>}
+        {loading ? <p className={styles.empty}>Loading saved notes…</p> : filteredNotes.length ? filteredNotes.map(note => <button key={note.id} type="button" className={`${styles.note} ${selectedId === note.id ? styles.selected : ''}`} onClick={() => openNote(note)} disabled={scanning}><strong>{note.title}</strong><span>{new Date(note.updatedAt).toLocaleDateString()} · {note.content.length} characters</span></button>) : <p className={styles.empty}>{notes.length ? 'No notes match your search.' : 'No saved notes yet.'}</p>}
       </aside>
       <form className={styles.editor} onSubmit={saveNote}>
-        <div className={styles.editorHeader}><div><h2>{selectedId ? 'Edit reviewer' : 'New reviewer'}</h2><p>{selectedId ? 'Saved to your account' : 'Write, paste, or create one from a PDF, DOCX, TXT, or MD file.'}</p></div><div className={styles.actions}>{selectedId && <><Link className={styles.secondary} href={`/flashcards?noteId=${encodeURIComponent(selectedId)}`}>Make flashcards</Link><button className={styles.danger} type="button" onClick={deleteNote} disabled={saving}>Delete</button></>}<button className={styles.primary} type="submit" disabled={saving || !title.trim() || !content.trim() || content.length > 30000}>{saving ? 'Saving…' : selectedId ? 'Save changes' : 'Save reviewer'}</button></div></div>
-        <label className="sr-only" htmlFor="vault-title">Note title</label><input id="vault-title" className={styles.field} value={title} onChange={event => setTitle(event.target.value)} maxLength={120} required placeholder="Note title" />
-        <div className={styles.formatToolbar} role="toolbar" aria-label="Reviewer formatting">
+        {scanning && <div className={styles.creationOverlay} role="status" aria-live="polite" aria-atomic="true">
+          <div className={styles.creationCard}>
+            <div className={styles.documentAnimation} aria-hidden="true">
+              <svg viewBox="0 0 96 112" fill="none"><path d="M20 8h38l20 20v73H20z" fill="#fff" stroke="#a8c5b0" strokeWidth="2" /><path d="M58 8v22h20" stroke="#a8c5b0" strokeWidth="2" /><path className={styles.documentLine} d="M32 47h32M32 58h27M32 69h32M32 80h22" stroke="#91b09a" strokeWidth="3" strokeLinecap="round" /></svg>
+              <span className={styles.scanBeam} />
+            </div>
+            <span className={styles.creationEyebrow}>AI REVIEWER</span>
+            <h3>{scanStage === 'reading' ? 'Reading your file…' : 'Creating your reviewer…'}</h3>
+            <p>{scanStage === 'reading' ? 'Preparing your document for Study AI.' : 'Study AI is reading your material and organizing it into editable study notes.'}</p>
+            <span className={styles.creationFileName}>{scanFileName}</span>
+            <div className={styles.creationActivity} aria-hidden="true"><span /></div>
+            <small>Please keep this page open. Your reviewer will appear here when it is ready.</small>
+          </div>
+        </div>}
+        <div className={styles.editorHeader}><div><h2>{selectedId ? 'Edit reviewer' : 'New reviewer'}</h2><p>{selectedId ? 'Saved to your account' : 'Write, paste, or create one from a PDF, DOCX, TXT, or MD file.'}</p></div><div className={styles.actions}>{selectedId && <><Link className={styles.secondary} href={`/flashcards?noteId=${encodeURIComponent(selectedId)}`}>Make flashcards</Link><button className={styles.danger} type="button" onClick={deleteNote} disabled={saving || scanning}>Delete</button></>}<button className={styles.primary} type="submit" disabled={saving || scanning || !title.trim() || !content.trim() || content.length > 30000}>{saving ? 'Saving…' : selectedId ? 'Save changes' : 'Save reviewer'}</button></div></div>
+        <label className="sr-only" htmlFor="vault-title">Note title</label><input id="vault-title" disabled={scanning} className={styles.field} value={title} onChange={event => setTitle(event.target.value)} maxLength={120} required placeholder="Note title" />
+        <div className={styles.formatToolbar} inert={scanning ? true : undefined} role="toolbar" aria-label="Reviewer formatting">
           <select className={styles.fontSize} aria-label="Text size" title="Select text, then choose its size" defaultValue="16" onMouseDown={captureEditorSelection} onChange={event => applyFontSize(event.target.value)}><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="24">24</option><option value="32">32</option></select>
           <span className={styles.toolbarDivider} />
           <button type="button" className={styles.formatButton} onMouseDown={rememberEditorSelection} onClick={() => runEditorCommand('bold')} aria-label="Bold" title="Bold"><strong>B</strong></button>
@@ -465,7 +483,7 @@ export default function VaultPage() {
           <span className={styles.toolbarHint}>Ctrl+Z undo · Ctrl+Shift+Z redo · Ctrl+B/I/U · Ctrl+Shift+7/8 lists</span>
         </div>
         <label className="sr-only" htmlFor="vault-content">Note content</label>
-        <div id="vault-content" ref={editorRef} className={`${styles.field} ${styles.content}`} contentEditable role="textbox" aria-label="Reviewer content" aria-multiline="true" data-placeholder="Add lecture notes, a reviewer, or key concepts…" suppressContentEditableWarning onInput={syncEditorContent} onKeyDown={handleEditorKeyDown} onPaste={event => { event.preventDefault(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')); syncEditorContent(); }} />
+        <div id="vault-content" ref={editorRef} className={`${styles.field} ${styles.content}`} contentEditable={!scanning} role="textbox" aria-label="Reviewer content" aria-multiline="true" data-placeholder="Add lecture notes, a reviewer, or key concepts…" suppressContentEditableWarning onInput={syncEditorContent} onKeyDown={handleEditorKeyDown} onPaste={event => { event.preventDefault(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')); syncEditorContent(); }} />
         <p className={styles.editorHint}>{content.length.toLocaleString()} / 30,000 characters · Changes save as you format when you save the reviewer.</p>
         {error && <p role="alert" className={`${styles.message} ${styles.error}`}>{error}{error.includes('sign in') && <> <Link className={styles.signin} href="/login">Sign in</Link></>}</p>}
         {notice && <p role="status" className={`${styles.message} ${styles.success}`}>{notice}</p>}
